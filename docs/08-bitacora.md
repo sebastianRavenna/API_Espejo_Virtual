@@ -19,6 +19,24 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-10-21 — Sesión 5: revisión del diseño del widget en Claude Design (sin código)
+
+**Qué se hizo**
+- Revisión completa de "Widget - Pantallas" en Claude Design: tokens, botón, componentes, cargando, probador, crecimiento, Ver en 3D, DP, foto y errores. Cumple el brief; el acento automático resuelve el amarillo (ADR-031).
+- Ajustes pedidos a Claude Design: (1) sin https abre directo en "Ver en 3D" y el aviso técnico va solo a la consola; (2) espacio para la leyenda "Modelo 3D generado con IA" (P-16); (3) ayuda "¿Cómo lo habilito?" en permiso denegado, para iPhone y Android; (4) vista previa de la foto con "Descargar" en vez de "Foto guardada" (en iOS no siempre se guarda sola); (5) filtros "Sol" / "Receta" en el selector; (6) detalles menores.
+- **ADR-034:** link a la ficha del producto desde el probador (`frames.product_url`). Texto pendiente; Sebastian descartó "Ver este marco" porque en sol el producto es el anteojo completo.
+
+**Segunda revisión (mismo día):** Claude Design aplicó los siete ajustes y el link "Ver producto" (texto elegido por Sebastian; ADR-034 cerrado). Quedan detalles menores:
+- Los filtros "Sol" / "Receta" no muestran cuál está activo ni tienen "Todos"; hoy no se sabe si el catálogo está filtrado.
+- En celular, la vista previa de la foto tapa la parte baja del óvalo de la cara (es transitoria; aceptable).
+- En escritorio, al desplegar "¿Cómo lo habilito?" aparece una barra de scroll interna en el modal.
+- Al implementar: el marco elegido tiene que desplazarse a la vista en el selector (en celular quedaba cortado contra el borde).
+
+**Pendiente**
+- Corregir los filtros en Claude Design, exportar el diseño al repo (`design/`) y pasar a `09-brief-widget.md` las reglas de producto que surgieron: sin https → solo "Ver en 3D"; leyenda de IA (P-16); link "Ver producto" (ADR-034); filtros por `kind`.
+
+---
+
 ## 2026-10-20 — Sesión 4: funciones para escalar (planificación, sin código)
 
 **Qué se hizo**

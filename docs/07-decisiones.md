@@ -253,6 +253,13 @@ Para revertir una decisión hay que hacerlo explícitamente: se agrega una entra
 - **Alternativas descartadas:** dejar la lente de la IA (facetada y fundida con el marco, deforma el reflejo); usar transparencia común (los reflejos se apagan junto con el vidrio).
 - **Consecuencias:** el script de Blender tiene que generar las lentes igual que el prototipo: superficie curva (curva base 6), material `lens`, tinte en espacio lineal (G-15 ≈ 0,03 / 0,04 / 0,02).
 
+### ADR-034 · Link a la ficha del producto desde el probador
+- **Fecha:** 2026-10-21 (decidida por Sebastian, a partir de la revisión del diseño en Claude Design)
+- **Decisión:** el probador muestra un link a la ficha del producto del marco elegido en la tienda de la óptica. Si el marco elegido es el de la ficha donde está el widget, el link no se muestra (sería la misma página). El texto del link no menciona "marco", porque en anteojos de sol el producto es el anteojo completo. Texto: **"Ver producto"** (elegido por Sebastian el 2026-10-21 al aplicarlo en Claude Design; alternativas consideradas: "Ver detalles", "Ver precio y detalles").
+- **Contexto:** el cliente se prueba otros marcos del catálogo y, si le gusta uno, no tenía cómo llegar a comprarlo. Es el paso previo al botón "Agregar al carrito" del backlog.
+- **Alternativas descartadas:** "Ver este marco" (no aplica a sol); "Especificaciones" (promete datos técnicos que la ficha puede no tener); "Publicación" (jerga de MercadoLibre, no de una tienda propia).
+- **Consecuencias:** el esquema suma `frames.product_url text` (opcional; sin URL no hay link). En el piloto se carga a mano; con WooCommerce puede salir del permalink del producto (vinculación producto ↔ `frame` del backlog). Viaja en la respuesta de `/v1/catalog`. El link se abre en la misma pestaña, porque el widget vive en el sitio de la óptica.
+
 ---
 
 ## Pendientes de decisión
