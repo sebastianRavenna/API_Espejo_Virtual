@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>@keyframes ev-spin{to{transform:rotate(360deg)}}</style></helmet>
+<div style="--acc:{{ acc }};--on:{{ on }};--line:{{ line }};--glow:{{ glow }};--acc-border:{{ accBorder }};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#f2f2f4">
+<sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+<div role="dialog" aria-modal="true" aria-label="Probador virtual" style="position:relative;width:760px;background:#121317;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.06);display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 12px 12px 20px">
+<div style="flex:1;display:flex;align-items:center;gap:10px;min-width:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9cbd0" stroke-width="1.8"><circle cx="6" cy="13" r="4"></circle><circle cx="18" cy="13" r="4"></circle><path d="M10 13h4M2 13l1-5M22 13l-1-5"></path></svg><span style="font-size:16px;font-weight:600">Probador virtual</span></div>
+<sc-if value="{{ hasTabs }}"><div role="tablist" style="display:flex;gap:2px;padding:2px;border-radius:12px;background:rgba(255,255,255,.06)">
+<sc-if value="{{ tabCam }}"><button role="tab" aria-selected="true" onClick="{{ toCamera }}" style="height:44px;padding:0 16px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#f2f2f4;font:600 14px/1 system-ui,sans-serif;cursor:pointer">Probátelos</button><button role="tab" aria-selected="false" onClick="{{ to3d }}" style="height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:#a1a4ab;font:500 14px/1 system-ui,sans-serif;cursor:pointer">Ver en 3D</button></sc-if>
+<sc-if value="{{ tab3d }}"><button role="tab" aria-selected="false" onClick="{{ toCamera }}" style="height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:#a1a4ab;font:500 14px/1 system-ui,sans-serif;cursor:pointer">Probátelos</button><button role="tab" aria-selected="true" onClick="{{ to3d }}" style="height:44px;padding:0 16px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#f2f2f4;font:600 14px/1 system-ui,sans-serif;cursor:pointer">Ver en 3D</button></sc-if>
+</div></sc-if>
+<button aria-label="Cerrar" style="width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.06);color:#f2f2f4;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="padding:0 16px"><div style="position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#16171b">
+<dc-import name="Visor" style="position:absolute;inset:0" screen="{{ screen }}" device="desktop" frame-name="{{ curName }}" frame-ai="{{ curAi }}" product-link="{{ productLink }}" on-product-link="{{ noop }}" show-safe-zone="{{ showSafeZone }}" flash="{{ flash }}" photo="{{ photo }}" share-slot="{{ showOptions }}" on-photo-close="{{ closePhoto }}" help-open="{{ helpOpen }}" platform="{{ platform }}" loading-step="{{ loadingStep }}" pd="{{ pd }}" card="{{ card }}" on-retry="{{ retry }}" on-view3d="{{ to3d }}" on-pd-retry="{{ startPd }}" on-pd-close="{{ closePd }}" hint-size="100%,100%"></dc-import>
+</div></div>
+<sc-if value="{{ showCatalog }}">
+<div style="display:flex;flex-direction:column;gap:6px;padding-top:12px">
+<sc-if value="{{ hasFilters }}"><div role="group" aria-label="Filtrar marcos" style="display:flex;gap:8px;padding:0 16px">
+<sc-for list="{{ filters }}" as="fl" hint-placeholder-count="3">
+<sc-if value="{{ fl.on }}"><button aria-pressed="true" onClick="{{ fl.pick }}" style="height:36px;padding:0 16px;border-radius:999px;border:0;background:var(--acc);color:var(--on);box-shadow:inset 0 0 0 1px var(--acc-border),0 0 0 3px var(--glow);font:600 14px/1 system-ui,sans-serif;cursor:pointer">{{ fl.label }}</button></sc-if>
+<sc-if value="{{ fl.off }}"><button aria-pressed="false" onClick="{{ fl.pick }}" style="height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#d7d9dd;font:500 14px/1 system-ui,sans-serif;cursor:pointer">{{ fl.label }}</button></sc-if>
+</sc-for>
+</div></sc-if>
+<div style="position:relative;padding:0 12px">
+<div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 32px 4px 4px">
+<sc-for list="{{ frames }}" as="f" hint-placeholder-count="7">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.selected }}" style="flex:none;width:92px;display:flex;flex-direction:column;gap:6px;padding:0;background:transparent;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left">
+<div style="position:relative;width:100%;height:56px;border-radius:10px;background:repeating-linear-gradient(135deg,#24262c 0 6px,#1e2025 6px 12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)">
+<sc-if value="{{ f.selected }}"><div style="position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line),0 0 0 3px var(--glow)"></div></sc-if>
+<sc-if value="{{ f.error }}"><div style="position:absolute;inset:2px;border-radius:8px;background:rgba(18,19,23,.72);color:#f0b45a;display:flex;align-items:center;justify-content:center"><dc-import name="Icono" n="alert" style="width:20px;height:20px" hint-size="20px,20px"></dc-import></div></sc-if>
+</div>
+<sc-if value="{{ f.selected }}"><span style="font-size:13px;line-height:1.25;font-weight:600;color:#f2f2f4;padding:0 2px">{{ f.name }}</span></sc-if>
+<sc-if value="{{ f.idle }}"><span style="font-size:13px;line-height:1.25;color:#a1a4ab;padding:0 2px">{{ f.name }}</span></sc-if>
+</button>
+</sc-for>
+</div>
+<div style="position:absolute;top:0;right:12px;bottom:0;width:44px;background:linear-gradient(90deg,rgba(18,19,23,0),#121317);pointer-events:none"></div>
+</div>
+</div>
+<sc-if value="{{ showOptions }}"><div style="margin:10px 16px 0;height:44px;border:1px dashed rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;padding:0 14px;font:12px ui-monospace,Menlo,monospace;color:#8d9098">fila de opciones del marco (colores o tintes) · espacio reservado</div></sc-if>
+<sc-if value="{{ showActionsD }}">
+<div style="display:flex;align-items:center;gap:8px;padding:14px 16px">
+<sc-for list="{{ dActions }}" as="a" hint-placeholder-count="1">
+<div style="position:relative">
+<button onClick="{{ a.onClick }}" aria-expanded="{{ a.open }}" style="height:48px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f2f2f4;font:500 15px/1 system-ui,sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap"><dc-import name="Icono" n="{{ a.id }}" style="width:20px;height:20px" hint-size="20px,20px"></dc-import>{{ a.label }}</button>
+<sc-if value="{{ a.open }}"><div role="menu" style="position:absolute;left:0;bottom:56px;z-index:5;width:220px;padding:6px;background:#1f2026;border:1px solid rgba(255,255,255,.1);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{ a.menu }}" as="m" hint-placeholder-count="2"><button role="menuitem" onClick="{{ m.onClick }}" style="height:44px;width:100%;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#f2f2f4;font:500 15px/1 system-ui,sans-serif;text-align:left;cursor:pointer"><dc-import name="Icono" n="{{ m.id }}" style="width:20px;height:20px" hint-size="20px,20px"></dc-import>{{ m.label }}</button></sc-for>
+</div></sc-if>
+</div>
+</sc-for>
+<div style="flex:1"></div>
+<button onClick="{{ primary.onClick }}" style="height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--acc);color:var(--on);box-shadow:inset 0 0 0 1px var(--acc-border);font:600 15px/1 system-ui,sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap"><dc-import name="Icono" n="{{ primary.id }}" style="width:20px;height:20px" hint-size="20px,20px"></dc-import>{{ primary.label }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ noActionsD }}"><div style="height:14px"></div></sc-if>
+</sc-if>
+<sc-if value="{{ hideCatalog }}"><div style="height:16px"></div></sc-if>
+<div style="display:flex;align-items:center;gap:16px;padding:12px 20px 14px;border-top:1px solid rgba(255,255,255,.07);font-size:12px;color:#a1a4ab">
+<sc-if value="{{ showPrivacy }}"><div style="display:flex;align-items:center;gap:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Tu imagen se procesa solo en este dispositivo: no se sube ni se guarda.</div></sc-if>
+<div style="margin-left:auto;display:flex;align-items:center;gap:6px;flex:none">Probador por <span style="padding:2px 8px;border:1px dashed rgba(255,255,255,.25);border-radius:5px;font-family:ui-monospace,Menlo,monospace;font-size:11px">marca</span></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isMobile }}">
+<div style="width:390px;height:844px;box-sizing:border-box;border-radius:48px;padding:10px;background:#050506;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+<div role="dialog" aria-modal="true" aria-label="Probador virtual" style="position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:#121317;display:flex;flex-direction:column">
+<div style="position:relative;flex:1;min-height:0;background:#16171b">
+<dc-import name="Visor" style="position:absolute;inset:0" screen="{{ screen }}" device="mobile" frame-name="{{ curName }}" frame-ai="{{ curAi }}" product-link="{{ productLink }}" on-product-link="{{ noop }}" show-safe-zone="{{ showSafeZone }}" flash="{{ flash }}" photo="{{ photo }}" share-slot="{{ showOptions }}" on-photo-close="{{ closePhoto }}" help-open="{{ helpOpen }}" platform="{{ platform }}" loading-step="{{ loadingStep }}" pd="{{ pd }}" card="{{ card }}" on-retry="{{ retry }}" on-view3d="{{ to3d }}" on-pd-retry="{{ startPd }}" on-pd-close="{{ closePd }}" hint-size="100%,100%"></dc-import>
+<div style="position:absolute;top:0;left:0;right:0;height:120px;background:linear-gradient(180deg,rgba(10,11,14,.78),rgba(10,11,14,0));pointer-events:none"></div>
+<div style="position:absolute;top:14px;left:28px;right:28px;display:flex;justify-content:space-between;font-size:15px;font-weight:600"><span>9:41</span><span style="width:16px;height:9px;border-radius:2px;background:#f2f2f4;align-self:center"></span></div>
+<div style="position:absolute;top:44px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+<sc-if value="{{ hasTabs }}"><div role="tablist" style="display:flex;gap:2px;padding:2px;border-radius:12px;background:rgba(10,11,14,.55);backdrop-filter:blur(8px)">
+<sc-if value="{{ tabCam }}"><button role="tab" aria-selected="true" onClick="{{ toCamera }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#f2f2f4;font:600 14px/1 system-ui,sans-serif">Probátelos</button><button role="tab" aria-selected="false" onClick="{{ to3d }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#c9cbd0;font:500 14px/1 system-ui,sans-serif">Ver en 3D</button></sc-if>
+<sc-if value="{{ tab3d }}"><button role="tab" aria-selected="false" onClick="{{ toCamera }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#c9cbd0;font:500 14px/1 system-ui,sans-serif">Probátelos</button><button role="tab" aria-selected="true" onClick="{{ to3d }}" style="height:44px;padding:0 14px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#f2f2f4;font:600 14px/1 system-ui,sans-serif">Ver en 3D</button></sc-if>
+</div></sc-if>
+<sc-if value="{{ noTabs }}"><div style="display:flex;align-items:center;gap:9px;padding-left:4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9cbd0" stroke-width="1.8"><circle cx="6" cy="13" r="4"></circle><circle cx="18" cy="13" r="4"></circle><path d="M10 13h4M2 13l1-5M22 13l-1-5"></path></svg><span style="font-size:16px;font-weight:600">Probador virtual</span></div></sc-if>
+<button aria-label="Cerrar" style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(10,11,14,.55);backdrop-filter:blur(8px);color:#f2f2f4;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</div>
+<sc-if value="{{ mCatalog }}">
+<div style="flex:none;display:flex;flex-direction:column;gap:10px;padding:8px 0 0">
+<sc-if value="{{ hasFilters }}"><div role="group" aria-label="Filtrar marcos" style="display:flex;gap:4px;padding:0 12px">
+<sc-for list="{{ filters }}" as="fl" hint-placeholder-count="3">
+<button aria-pressed="{{ fl.on }}" onClick="{{ fl.pick }}" style="height:44px;padding:0 4px;border:0;background:transparent;display:flex;align-items:center">
+<sc-if value="{{ fl.on }}"><span style="height:34px;padding:0 16px;border-radius:999px;background:var(--acc);color:var(--on);box-shadow:inset 0 0 0 1px var(--acc-border),0 0 0 3px var(--glow);font:600 14px/34px system-ui,sans-serif">{{ fl.label }}</span></sc-if>
+<sc-if value="{{ fl.off }}"><span style="height:34px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#d7d9dd;font:500 14px/32px system-ui,sans-serif">{{ fl.label }}</span></sc-if>
+</button>
+</sc-for>
+</div></sc-if>
+<div style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:3px 16px">
+<sc-for list="{{ frames }}" as="f" hint-placeholder-count="5">
+<button onClick="{{ f.pick }}" aria-pressed="{{ f.selected }}" style="flex:none;width:78px;display:flex;flex-direction:column;gap:6px;padding:0;background:transparent;border:0;font:inherit;color:inherit;text-align:left">
+<div style="position:relative;width:100%;height:52px;border-radius:10px;background:repeating-linear-gradient(135deg,#24262c 0 6px,#1e2025 6px 12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)">
+<sc-if value="{{ f.selected }}"><div style="position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line),0 0 0 3px var(--glow)"></div></sc-if>
+<sc-if value="{{ f.error }}"><div style="position:absolute;inset:2px;border-radius:8px;background:rgba(18,19,23,.72);color:#f0b45a;display:flex;align-items:center;justify-content:center"><dc-import name="Icono" n="alert" style="width:20px;height:20px" hint-size="20px,20px"></dc-import></div></sc-if>
+</div>
+<sc-if value="{{ f.selected }}"><span style="font-size:12px;line-height:1.25;font-weight:600;color:#f2f2f4;padding:0 2px">{{ f.name }}</span></sc-if>
+<sc-if value="{{ f.idle }}"><span style="font-size:12px;line-height:1.25;color:#a1a4ab;padding:0 2px">{{ f.name }}</span></sc-if>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{ showOptions }}"><div style="margin:0 16px;height:40px;border:1px dashed rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;padding:0 12px;font:11px ui-monospace,Menlo,monospace;color:#8d9098">fila de opciones (colores o tintes)</div></sc-if>
+<sc-if value="{{ showActionsM }}">
+<div style="display:flex;flex-direction:column;gap:8px;padding:0 16px">
+<div style="display:flex;gap:8px">
+<sc-for list="{{ mActions }}" as="a" hint-placeholder-count="1">
+<button onClick="{{ a.onClick }}" style="flex:1;min-width:0;height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f2f2f4;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px;font:500 15px/1 system-ui,sans-serif;white-space:nowrap"><dc-import name="Icono" n="{{ a.id }}" style="width:20px;height:20px;flex:none" hint-size="20px,20px"></dc-import>{{ a.label }}</button>
+</sc-for>
+<sc-if value="{{ primaryInline }}"><button onClick="{{ primary.onClick }}" style="flex:1;min-width:0;height:52px;border-radius:14px;border:0;background:var(--acc);color:var(--on);box-shadow:inset 0 0 0 1px var(--acc-border);font:600 15px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px;white-space:nowrap"><dc-import name="Icono" n="{{ primary.id }}" style="width:20px;height:20px" hint-size="20px,20px"></dc-import>{{ primary.label }}</button></sc-if>
+</div>
+<sc-if value="{{ primaryBelow }}"><button onClick="{{ primary.onClick }}" style="height:52px;border-radius:14px;border:0;background:var(--acc);color:var(--on);box-shadow:inset 0 0 0 1px var(--acc-border);font:600 16px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap"><dc-import name="Icono" n="{{ primary.id }}" style="width:20px;height:20px" hint-size="20px,20px"></dc-import>{{ primary.label }}</button></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ mPdLive }}">
+<div style="flex:none;display:flex;flex-direction:column;gap:14px;padding:18px 20px 4px">
+<span style="font-size:13px;color:#a1a4ab">Medición de DP</span>
+<p style="margin:0;font-size:17px;line-height:1.4;font-weight:600;text-wrap:pretty;min-height:48px">{{ pd.text }}</p>
+<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:{{ pd.width }};background:{{ pd.bar }};border-radius:3px;transition:width .1s linear"></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;color:#a1a4ab;font-variant-numeric:tabular-nums">{{ pd.percent }}</span><button onClick="{{ closePd }}" style="height:44px;padding:0 16px;margin-right:-8px;border:0;border-radius:10px;background:transparent;color:#f2f2f4;font:500 15px/1 system-ui,sans-serif">Cancelar</button></div>
+</div>
+</sc-if>
+<sc-if value="{{ mPdCard }}">
+<div style="flex:none;padding:12px 12px 0">
+<dc-import name="Tarjeta de medicion" style="width:100%" tone="{{ card.tone }}" label="{{ card.label }}" value="{{ card.value }}" qualifier="{{ card.qualifier }}" detail="{{ card.detail }}" message="{{ card.message }}" on-retry="{{ startPd }}" on-close="{{ closePd }}" hint-size="100%,280px"></dc-import>
+</div>
+</sc-if>
+<sc-if value="{{ mFooter }}">
+<div style="flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 20px 0;font-size:12px;color:#a1a4ab;text-align:center">
+<sc-if value="{{ showPrivacy }}"><div style="display:flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Tu imagen se procesa solo en este dispositivo.</div></sc-if>
+<div style="display:flex;align-items:center;gap:6px">Probador por <span style="padding:1px 7px;border:1px dashed rgba(255,255,255,.25);border-radius:5px;font-family:ui-monospace,Menlo,monospace;font-size:11px">marca</span></div>
+</div>
+</sc-if>
+<div style="flex:none;align-self:center;width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:10px 0 8px"></div>
+<sc-if value="{{ mSheet }}">
+<div style="position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.5);display:flex;flex-direction:column;justify-content:flex-end">
+<div role="menu" style="background:#1f2026;border-radius:22px 22px 0 0;padding:8px 12px 28px;display:flex;flex-direction:column;gap:2px;box-shadow:0 -10px 40px rgba(0,0,0,.4)">
+<div style="align-self:center;width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:4px 0 10px"></div>
+<sc-for list="{{ mOver }}" as="m" hint-placeholder-count="3"><button role="menuitem" onClick="{{ m.onClick }}" style="height:52px;width:100%;display:flex;align-items:center;gap:14px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:#f2f2f4;font:500 16px/1 system-ui,sans-serif;text-align:left"><dc-import name="Icono" n="{{ m.id }}" style="width:22px;height:22px" hint-size="22px,22px"></dc-import>{{ m.label }}</button></sc-for>
+<button onClick="{{ closeMore }}" style="margin-top:8px;height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f2f2f4;font:500 16px/1 system-ui,sans-serif">Cerrar</button>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:800,&quot;height&quot;:800},&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;desktop&quot;,&quot;tsType&quot;:&quot;'desktop'|'mobile'&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#1a5fb4&quot;,&quot;options&quot;:[&quot;#1a5fb4&quot;,&quot;#7a1f2b&quot;,&quot;#2e7d32&quot;,&quot;#111111&quot;,&quot;#f5c518&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;loading&quot;,&quot;active&quot;,&quot;view3d&quot;,&quot;pd-noface&quot;,&quot;pd-far&quot;,&quot;pd-turned&quot;,&quot;pd-measuring&quot;,&quot;pd-result&quot;,&quot;pd-unstable&quot;,&quot;pd-failed&quot;,&quot;photo&quot;,&quot;noface&quot;,&quot;model-error&quot;,&quot;err-permission&quot;,&quot;err-nocamera&quot;,&quot;err-https&quot;,&quot;err-general&quot;],&quot;default&quot;:&quot;active&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;actionCount&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:2,&quot;min&quot;:2,&quot;max&quot;:6,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;},&quot;showOptionsSlot&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;catalog&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;mixto&quot;,&quot;receta&quot;,&quot;sol&quot;],&quot;default&quot;:&quot;mixto&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;filter&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;todos&quot;,&quot;sol&quot;,&quot;receta&quot;],&quot;default&quot;:&quot;todos&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;selected&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1,&quot;tsType&quot;:&quot;number&quot;},&quot;currentProduct&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1,&quot;tsType&quot;:&quot;number&quot;},&quot;moreOpen&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;helpOpen&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;iphone&quot;,&quot;android&quot;],&quot;default&quot;:&quot;iphone&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;loadingStep&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0,&quot;min&quot;:0,&quot;max&quot;:2,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;},&quot;frameCount&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:8,&quot;min&quot;:3,&quot;max&quot;:30,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;},&quot;showSafeZone&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = this.initial();
+  initial() {
+    const sc = this.props.screen ?? 'active';
+    const screen = sc === 'photo' ? 'active' : sc === 'err-https' ? 'view3d' : sc;
+    return { screen, sel: this.props.selected ?? 1, moreOpen: !!this.props.moreOpen, step: this.props.loadingStep ?? 0, progress: null, flash: false, photo: sc === 'photo', filter: this.props.filter ?? 'todos' };
+  }
+  componentDidMount() { this.warnHttps(); }
+  componentDidUpdate(prev) {
+    const p = this.props;
+    if (['screen', 'moreOpen', 'loadingStep', 'selected', 'catalog', 'filter'].some(k => prev[k] !== p[k])) { this.clear(); this.setState(this.initial()); this.warnHttps(); }
+  }
+  warnHttps() { if (this.props.screen === 'err-https') console.warn('[Espejo Virtual] La cámara requiere una conexión segura (https). Se abre solo "Ver en 3D".'); }
+  componentWillUnmount() { this.clear(); }
+  clear() { (this.timers || []).forEach(t => { clearTimeout(t); clearInterval(t); }); this.timers = []; }
+  later(fn, ms) { (this.timers = this.timers || []).push(setTimeout(fn, ms)); }
+  startPd() {
+    this.clear();
+    this.setState({ screen: 'pd-far', progress: 0, moreOpen: false, photo: false });
+    this.later(() => this.setState({ screen: 'pd-turned', progress: .3 }), 1100);
+    this.later(() => {
+      this.setState({ screen: 'pd-measuring', progress: .3 });
+      const iv = setInterval(() => {
+        const p = Math.min(1, (this.state.progress ?? 0) + .05);
+        this.setState({ progress: p });
+        if (p >= 1) { clearInterval(iv); this.later(() => this.setState({ screen: 'pd-result', progress: null }), 250); }
+      }, 100);
+      this.timers.push(iv);
+    }, 2200);
+  }
+  photo() {
+    this.clear();
+    this.setState({ flash: true, photo: false, screen: 'active', moreOpen: false });
+    this.later(() => this.setState({ flash: false, photo: true }), 120);
+  }
+  retry() {
+    this.clear();
+    this.setState({ screen: 'loading', step: 0 });
+    this.later(() => this.setState({ step: 1 }), 900);
+    this.later(() => this.setState({ step: 2 }), 1600);
+    this.later(() => this.setState({ screen: 'active' }), 2600);
+  }
+  tokens(accHex) {
+    const rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+    const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+    const a = rgb(accHex), bg = [18, 19, 23], W = [255, 255, 255];
+    let line = a, t = 0;
+    while (cr(line, bg) < 3.2 && t < 1) { t += .05; line = mix(a, W, t); }
+    return { acc: hex(a), on: cr(a, W) >= cr(a, [17, 17, 17]) ? '#ffffff' : '#111111', line: hex(line), glow: `rgba(${line.join(',')},.28)`, accBorder: cr(a, bg) < 1.6 ? 'rgba(255,255,255,.3)' : 'transparent' };
+  }
+  renderVals() {
+    const p = this.props, s = this.state.screen;
+    const tk = this.tokens(p.accent ?? '#1a5fb4');
+    const mobile = (p.device ?? 'desktop') === 'mobile';
+    const noCamera = p.screen === 'err-https';
+    const isLoad = s === 'loading', isErr = s.startsWith('err-'), isPd = s.startsWith('pd-'), is3d = s === 'view3d';
+    const pdLive = ['pd-noface', 'pd-far', 'pd-turned', 'pd-measuring'].includes(s);
+    const pdCard = ['pd-result', 'pd-unstable', 'pd-failed'].includes(s);
+    const showCatalog = !isLoad && !isErr;
+    const BASE = [
+      ['Aviador dorado', 'sol', 1, 1], ['Redondo carey', 'receta', 0, 1], ['Cuadrado negro', 'receta', 1, 1], ['Ojo de gato', 'sol', 0, 1],
+      ['Metal al aire', 'receta', 1, 0], ['Acetato cristal', 'receta', 0, 1], ['Rectangular azul', 'receta', 1, 1], ['Oversize habano', 'sol', 1, 1],
+      ['Hexagonal plata', 'sol', 0, 1], ['Clásico bordó', 'receta', 1, 1]
+    ];
+    const catalog = p.catalog ?? 'mixto';
+    const n = Math.max(3, Math.min(30, p.frameCount ?? 8));
+    const all = Array.from({ length: n }, (_, i) => {
+      const b = BASE[i % BASE.length];
+      return { name: b[0] + (i >= BASE.length ? ' ' + (Math.floor(i / BASE.length) + 1) : ''), type: catalog === 'mixto' ? b[1] : catalog, ai: !!b[2], page: !!b[3] };
+    });
+    const hasFilters = new Set(all.map(f => f.type)).size > 1;
+    const sel = Math.min(this.state.sel, n - 1);
+    const current = p.currentProduct ?? 1;
+    const flt = hasFilters && this.state.filter !== 'todos' ? this.state.filter : null;
+    const frames = all.map((f, i) => ({ ...f, i })).filter(f => !flt || f.type === flt).map(f => ({
+      name: f.name, selected: f.i === sel, idle: f.i !== sel, error: s === 'model-error' && f.i === sel,
+      pick: () => this.setState({ sel: f.i, screen: s === 'model-error' ? 'active' : s, photo: false })
+    }));
+    const curF = flt || 'todos';
+    const filters = [['todos', 'Todos'], ['sol', 'Sol'], ['receta', 'Receta']].map(([id, label]) => ({ label, on: curF === id, off: curF !== id, pick: () => this.setState({ filter: id }) }));
+    const cf = all[sel];
+    const SEC = [{ id: 'pd', label: 'Medir DP' }, { id: 'photo', label: 'Foto' }, { id: 'size', label: 'Talle' }, { id: 'tint', label: 'Tinte' }, { id: 'share', label: 'Compartir' }];
+    const na = Math.max(2, Math.min(6, p.actionCount ?? 2));
+    const secondaries = na === 2 ? [SEC[0]] : SEC.slice(0, na - 1);
+    const prim = na === 2 ? SEC[1] : { id: 'cart', label: 'Agregar al carrito' };
+    const H = { pd: () => this.startPd(), photo: () => this.photo(), more: () => this.setState(st => ({ moreOpen: !st.moreOpen })) };
+    const act = a => ({ ...a, onClick: H[a.id] || (() => this.setState({ moreOpen: false })), open: false, menu: [] });
+    const split = max => secondaries.length <= max ? { vis: secondaries, over: [] } : { vis: secondaries.slice(0, max - 1), over: secondaries.slice(max - 1) };
+    const d = split(4), m = split(3);
+    const dActions = d.vis.map(act);
+    if (d.over.length) dActions.push({ ...act({ id: 'more', label: 'Más' }), open: this.state.moreOpen, menu: d.over.map(act) });
+    const mActions = m.vis.map(act);
+    if (m.over.length) mActions.push(act({ id: 'more', label: 'Más' }));
+    const HINT = { 'pd-noface': 'No vemos tu cara. Ponete frente a la cámara.', 'pd-far': 'Acercate más a la cámara.', 'pd-turned': 'Mirá derecho a la cámara, con la cara de frente.', 'pd-measuring': 'Midiendo… quedate quieto mirando a la cámara.' };
+    const DEF = { 'pd-noface': 0, 'pd-far': 0, 'pd-turned': .3, 'pd-measuring': .6 };
+    const prog = this.state.progress ?? DEF[s] ?? 0;
+    const good = s === 'pd-measuring';
+    const pd = { text: HINT[s] || '', width: Math.round(prog * 100) + '%', percent: Math.round(prog * 100) + ' %', good, bar: good ? 'var(--line)' : 'rgba(255,255,255,.4)' };
+    const CARD = {
+      'pd-result': { tone: 'ok', label: 'DP estimada', value: '61 mm', qualifier: 'de lejos', detail: 'Es la DP de lejos, la que usan los ópticos para anteojos de uso general.' },
+      'pd-unstable': { tone: 'error', message: 'La medición salió inestable. Acercate un poco más, quedate quieto y probá de nuevo.' },
+      'pd-failed': { tone: 'error', message: 'No se pudo medir. Acercate a la cámara, mirala de frente y probá de nuevo.' }
+    };
+    return {
+      ...tk, isDesktop: !mobile, isMobile: mobile, screen: s,
+      hasTabs: !noCamera, noTabs: noCamera, tabCam: !is3d, tab3d: is3d,
+      toCamera: () => { if (noCamera) return; this.clear(); this.setState({ screen: 'active', moreOpen: false }); },
+      to3d: () => { this.clear(); this.setState({ screen: 'view3d', moreOpen: false, photo: false }); },
+      retry: () => this.retry(), startPd: () => this.startPd(),
+      closePd: () => { this.clear(); this.setState({ screen: 'active', progress: null }); },
+      closeMore: () => this.setState({ moreOpen: false }),
+      closePhoto: () => this.setState({ photo: false }),
+      noop: () => {},
+      curName: cf.name, curAi: cf.ai, productLink: sel !== current && cf.page,
+      frames, filters, hasFilters, showSafeZone: p.showSafeZone ?? true,
+      flash: this.state.flash, photo: this.state.photo, loadingStep: this.state.step,
+      helpOpen: !!p.helpOpen, platform: p.platform,
+      pd, card: CARD[s] || {},
+      showCatalog, hideCatalog: !showCatalog, showOptions: !!p.showOptionsSlot,
+      showActionsD: !is3d, noActionsD: is3d, dActions, primary: act(prim),
+      mCatalog: showCatalog && !isPd, showActionsM: !is3d, mActions,
+      primaryInline: na === 2, primaryBelow: na > 2,
+      showPrivacy: !is3d && !isLoad,
+      mPdLive: pdLive, mPdCard: pdCard, mFooter: showCatalog,
+      mSheet: mobile && this.state.moreOpen && m.over.length > 0, mOver: m.over.map(act)
+    };
+  }
+}
+</script>
+</body>
+</html>

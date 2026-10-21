@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>@keyframes ev-spin{to{transform:rotate(360deg)}}</style></helmet>
+<div style="position:absolute;inset:0;overflow:hidden;color:#f2f2f4;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+<sc-if value="{{ isCamera }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#2a2c31 0%,#16171b 72%)"></div>
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 10px,transparent 10px 20px)"></div>
+<div style="position:absolute;left:0;right:0;top:{{ labelTop }};text-align:center;font:12px ui-monospace,Menlo,monospace;color:#8d9098">cámara en vivo · cara con el anteojo (espejada)</div>
+<sc-if value="{{ showZone }}"><div style="position:absolute;left:50%;top:{{ zoneTop }};width:230px;height:300px;transform:translate(-50%,-50%);border:1.5px dashed rgba(255,255,255,.22);border-radius:50%;display:flex;align-items:center;justify-content:center"><span style="font:11px ui-monospace,Menlo,monospace;color:#8d9098">zona de la cara · sin controles</span></div></sc-if>
+<sc-if value="{{ guideIdle }}"><div style="position:absolute;left:50%;top:{{ zoneTop }};width:230px;height:300px;transform:translate(-50%,-50%);border:2px dashed rgba(255,255,255,.5);border-radius:50%"></div></sc-if>
+<sc-if value="{{ guideGood }}"><div style="position:absolute;left:50%;top:{{ zoneTop }};width:230px;height:300px;transform:translate(-50%,-50%);border:2.5px solid var(--line);border-radius:50%;box-shadow:0 0 0 6px var(--glow)"></div></sc-if>
+<sc-if value="{{ showNoFace }}"><div style="position:absolute;left:12px;right:12px;top:{{ hintTop }};display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(10,11,14,.72);backdrop-filter:blur(8px);font-size:15px;font-weight:500"><dc-import name="Icono" n="info" style="width:18px;height:18px;flex:none" hint-size="18px,18px"></dc-import>Acercate y mirá a la cámara con buena luz</div></div></sc-if>
+<sc-if value="{{ showModelError }}"><div style="position:absolute;left:12px;right:12px;top:{{ hintTop }};display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:999px;background:rgba(10,11,14,.8);backdrop-filter:blur(8px);font-size:14px;font-weight:500"><span style="color:#f0b45a;display:flex"><dc-import name="Icono" n="alert" style="width:20px;height:20px" hint-size="20px,20px"></dc-import></span>No pudimos cargar este marco.</div></div></sc-if>
+<sc-if value="{{ showChip }}"><div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:{{ chipJustify }}">
+<div style="display:flex;align-items:center;gap:6px;min-height:52px;box-sizing:border-box;padding:4px 4px 4px 14px;border-radius:26px;background:rgba(10,11,14,.66);backdrop-filter:blur(8px);max-width:100%">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px 8px 4px 0">
+<span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap"><span style="width:8px;height:8px;border-radius:50%;background:var(--line);flex:none"></span>{{ frameName }}</span>
+<sc-if value="{{ frameAi }}"><span style="font-size:11px;line-height:1.3;color:#c9cbd0;padding-left:16px">Modelo 3D generado con IA a partir de fotos</span></sc-if>
+</div>
+<sc-if value="{{ showLink }}"><a href="#" onClick="{{ onLink }}" style="flex:none;height:44px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:22px;background:rgba(255,255,255,.1);color:#f2f2f4;font:600 13px/1 system-ui,sans-serif;text-decoration:none;white-space:nowrap">Ver producto<dc-import name="Icono" n="external" style="width:14px;height:14px" hint-size="14px,14px"></dc-import></a></sc-if>
+<sc-if value="{{ noLink }}"><span style="width:4px"></span></sc-if>
+</div>
+</div></sc-if>
+<sc-if value="{{ showPhoto }}"><div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:{{ chipJustify }}">
+<div role="status" style="display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:16px;background:rgba(18,19,23,.94);border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 32px rgba(0,0,0,.4)">
+<div style="flex:none;width:{{ thumbW }};height:{{ thumbH }};border-radius:8px;background:radial-gradient(ellipse at 50% 45%,#3a3d44 0%,#24262b 75%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font:9px ui-monospace,monospace;color:#8d9098">foto</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:14px;font-weight:600;padding-left:2px">Tu foto</span><button aria-label="Cerrar" onClick="{{ onPhotoClose }}" style="width:32px;height:32px;margin:-4px -4px 0 0;border:0;border-radius:8px;background:transparent;color:#a1a4ab;display:flex;align-items:center;justify-content:center;cursor:pointer"><dc-import name="Icono" n="close" style="width:16px;height:16px" hint-size="16px,16px"></dc-import></button></div>
+<div style="display:flex;gap:8px">
+<button style="height:44px;padding:0 14px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#f2f2f4;font:600 14px/1 system-ui,sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap"><dc-import name="Icono" n="download" style="width:18px;height:18px" hint-size="18px,18px"></dc-import>Descargar</button>
+<sc-if value="{{ shareSlot }}"><div style="height:44px;padding:0 12px;box-sizing:border-box;border-radius:10px;border:1px dashed rgba(255,255,255,.25);color:#8d9098;font:12px ui-monospace,monospace;display:flex;align-items:center;white-space:nowrap">Compartir</div></sc-if>
+</div>
+</div>
+</div>
+</div></sc-if>
+<div style="position:absolute;inset:0;background:#ffffff;opacity:{{ flashOpacity }};transition:opacity .35s ease-out;pointer-events:none"></div>
+<sc-if value="{{ dSide }}"><div style="position:absolute;top:12px;right:12px;bottom:12px;width:264px;display:flex;align-items:center">
+<sc-if value="{{ pdLive }}"><div style="width:100%;box-sizing:border-box;background:rgba(18,19,23,.9);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px">
+<span style="font-size:13px;color:#a1a4ab">Medición de DP</span>
+<p style="margin:0;font-size:16px;line-height:1.4;font-weight:600;text-wrap:pretty">{{ pd.text }}</p>
+<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:{{ pd.width }};background:{{ pd.bar }};border-radius:3px;transition:width .1s linear"></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;color:#a1a4ab;font-variant-numeric:tabular-nums">{{ pd.percent }}</span><button onClick="{{ onPdClose }}" style="height:44px;padding:0 14px;margin-right:-8px;border:0;border-radius:10px;background:transparent;color:#f2f2f4;font:500 14px/1 system-ui,sans-serif;cursor:pointer">Cancelar</button></div>
+</div></sc-if>
+<sc-if value="{{ pdCard }}"><dc-import name="Tarjeta de medicion" style="width:100%" tone="{{ card.tone }}" label="{{ card.label }}" value="{{ card.value }}" qualifier="{{ card.qualifier }}" detail="{{ card.detail }}" message="{{ card.message }}" on-retry="{{ onPdRetry }}" on-close="{{ onPdClose }}" hint-size="100%,280px"></dc-import></sc-if>
+</div></sc-if>
+</sc-if>
+<sc-if value="{{ is3d }}">
+<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#34363d 0%,#1d1e22 75%)"></div>
+<div style="position:absolute;left:0;right:0;top:{{ hintTop }};display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:8px;padding:8px 14px 8px 12px;border-radius:999px;background:rgba(10,11,14,.5);font-size:13px;font-weight:500;color:#d7d9dd"><dc-import name="Icono" n="rotate" style="width:16px;height:16px" hint-size="16px,16px"></dc-import>Arrastrá para girar</div></div>
+<div style="position:absolute;left:50%;top:48%;width:62%;max-width:420px;height:24%;transform:translate(-50%,-50%);border-radius:14px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 8px,rgba(255,255,255,.02) 8px 16px);display:flex;align-items:center;justify-content:center;font:12px ui-monospace,Menlo,monospace;color:#9da0a7;text-align:center;padding:0 12px">marco en 3D · se gira con el dedo o el mouse</div>
+<div style="position:absolute;left:50%;top:64%;width:46%;max-width:320px;height:18px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.45),rgba(0,0,0,0) 70%)"></div>
+<div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:{{ chipJustify }}">
+<div style="display:flex;align-items:center;gap:6px;min-height:52px;box-sizing:border-box;padding:4px 4px 4px 14px;border-radius:26px;background:rgba(10,11,14,.55);backdrop-filter:blur(8px);max-width:100%">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px 8px 4px 0">
+<span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap"><span style="width:8px;height:8px;border-radius:50%;background:var(--line);flex:none"></span>{{ frameName }}</span>
+<sc-if value="{{ frameAi }}"><span style="font-size:11px;line-height:1.3;color:#c9cbd0;padding-left:16px">Modelo 3D generado con IA a partir de fotos</span></sc-if>
+</div>
+<sc-if value="{{ showLink }}"><a href="#" onClick="{{ onLink }}" style="flex:none;height:44px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:22px;background:rgba(255,255,255,.1);color:#f2f2f4;font:600 13px/1 system-ui,sans-serif;text-decoration:none;white-space:nowrap">Ver producto<dc-import name="Icono" n="external" style="width:14px;height:14px" hint-size="14px,14px"></dc-import></a></sc-if>
+<sc-if value="{{ noLink }}"><span style="width:4px"></span></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isLoading }}">
+<div style="position:absolute;inset:0;background:#16171b;display:flex;align-items:center;justify-content:center;padding:{{ neutralPad }}">
+<div style="display:flex;flex-direction:column;align-items:center;gap:20px;max-width:360px;text-align:center">
+<div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.06);color:#d7d9dd;display:flex;align-items:center;justify-content:center"><dc-import name="Icono" n="camera" style="width:26px;height:26px" hint-size="26px,26px"></dc-import></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:600">Vas a verte como en un espejo</h2>
+<p style="margin:0;font-size:14px;line-height:1.5;color:#a1a4ab;text-wrap:pretty">Para eso te vamos a pedir permiso para usar la cámara. Tu imagen se procesa solo en este dispositivo: no se sube ni se guarda.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;align-self:center;text-align:left">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:12px;font-size:14px">
+<sc-if value="{{ s.done }}"><span style="width:20px;height:20px;border-radius:50%;background:var(--line);color:#121317;display:flex;align-items:center;justify-content:center;flex:none"><dc-import name="Icono" n="check" style="width:12px;height:12px" hint-size="12px,12px"></dc-import></span><span style="color:#a1a4ab">{{ s.label }}</span></sc-if>
+<sc-if value="{{ s.active }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:var(--line);animation:ev-spin .8s linear infinite;flex:none"></span><span style="color:#f2f2f4;font-weight:600">{{ s.label }}</span></sc-if>
+<sc-if value="{{ s.pending }}"><span style="width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.14);flex:none"></span><span style="color:#8d9098">{{ s.label }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="width:240px;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden"><div style="height:100%;width:{{ loadWidth }};background:var(--line);border-radius:2px;transition:width .4s ease"></div></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isError }}">
+<div style="position:absolute;inset:0;background:#16171b;display:flex;flex-direction:column;overflow:auto;padding:{{ neutralPad }};box-sizing:border-box">
+<div style="margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:400px;text-align:center">
+<sc-if value="{{ showErrIcon }}"><div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.06);color:#d7d9dd;display:flex;align-items:center;justify-content:center"><dc-import name="Icono" n="{{ err.icon }}" style="width:26px;height:26px" hint-size="26px,26px"></dc-import></div></sc-if>
+<p style="margin:0;font-size:16px;line-height:1.5;text-wrap:pretty">{{ err.message }}</p>
+<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+<sc-if value="{{ err.hasPrimary }}"><button onClick="{{ err.onPrimary }}" style="height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--acc);color:var(--on);box-shadow:inset 0 0 0 1px var(--acc-border);font:600 15px/1 system-ui,sans-serif;cursor:pointer">{{ err.primary }}</button></sc-if>
+<sc-if value="{{ err.hasSecondary }}"><button onClick="{{ err.onSecondary }}" style="height:48px;padding:0 20px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f2f2f4;font:500 15px/1 system-ui,sans-serif;cursor:pointer">{{ err.secondary }}</button></sc-if>
+</div>
+<sc-if value="{{ isPermission }}">
+<div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:6px">
+<button onClick="{{ toggleHelp }}" aria-expanded="{{ helpOpen }}" style="height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#f2f2f4;font:500 15px/1 system-ui,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.4)">¿Cómo lo habilito?<span style="display:flex;transform:{{ chevronRot }};transition:transform .2s"><dc-import name="Icono" n="chevron" style="width:18px;height:18px" hint-size="18px,18px"></dc-import></span></button>
+<sc-if value="{{ helpOpen }}">
+<div style="width:100%;box-sizing:border-box;background:#1f2026;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px 14px;display:flex;flex-direction:column;gap:12px;text-align:left">
+<div role="tablist" style="display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(255,255,255,.06)">
+<sc-for list="{{ platforms }}" as="pl" hint-placeholder-count="2">
+<sc-if value="{{ pl.selected }}"><button role="tab" aria-selected="true" onClick="{{ pl.pick }}" style="flex:1;height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#f2f2f4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap">{{ pl.label }}</button></sc-if>
+<sc-if value="{{ pl.idle }}"><button role="tab" aria-selected="false" onClick="{{ pl.pick }}" style="flex:1;height:40px;border:0;border-radius:8px;background:transparent;color:#a1a4ab;font:500 13px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap">{{ pl.label }}</button></sc-if>
+</sc-for>
+</div>
+<ol style="margin:0;padding:0 4px;list-style:none;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ helpSteps }}" as="hs" hint-placeholder-count="3"><li style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:#d7d9dd"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);color:#f2f2f4;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:-1px">{{ hs.n }}</span><span style="text-wrap:pretty">{{ hs.t }}</span></li></sc-for>
+</ol>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = this.init();
+  init() { const mobile = (this.props.device ?? 'desktop') === 'mobile'; return { help: !!this.props.helpOpen, plat: this.props.platform ?? (mobile ? 'iphone' : 'desktop') }; }
+  componentDidUpdate(prev) { if (prev.helpOpen !== this.props.helpOpen || prev.platform !== this.props.platform) this.setState(this.init()); }
+  renderVals() {
+    const p = this.props;
+    const s = p.screen ?? 'active';
+    const mobile = (p.device ?? 'desktop') === 'mobile';
+    const pdLiveList = ['pd-noface', 'pd-far', 'pd-turned', 'pd-measuring'];
+    const pdCardList = ['pd-result', 'pd-unstable', 'pd-failed'];
+    const isPd = s.startsWith('pd-');
+    const isError = s.startsWith('err-');
+    const isLoading = s === 'loading';
+    const is3d = s === 'view3d';
+    const isCamera = !isError && !isLoading && !is3d;
+    const pd = p.pd ?? { good: false };
+    const step = p.loadingStep ?? 0;
+    const LABELS = ['Abriendo la cámara', 'Preparando el probador', 'Cargando el seguimiento de la cara'];
+    const ERR = {
+      'err-permission': { icon: 'cameraoff', message: 'Para probarte los anteojos necesitamos permiso para usar la cámara. Habilitalo en el navegador y tocá Reintentar.', primary: 'Reintentar', secondary: 'Ver en 3D' },
+      'err-nocamera': { icon: 'cameraoff', message: 'No encontramos una cámara en este dispositivo.', primary: 'Ver en 3D' },
+      'err-general': { icon: 'alert', message: 'No pudimos iniciar el probador. Revisá tu conexión y tocá Reintentar.', primary: 'Reintentar' }
+    };
+    const e = ERR[s] || { icon: 'alert', message: '' };
+    const onRetry = p.onRetry ?? (() => {}), on3d = p.onView3d ?? (() => {});
+    const HELP = {
+      desktop: ['Hacé clic en el ícono que está a la izquierda de la dirección del sitio.', 'En Cámara, elegí “Permitir”.', 'Volvé acá y tocá Reintentar.'],
+      iphone: ['Tocá “aA” a la izquierda de la dirección del sitio.', 'Elegí “Configuración del sitio web” y, en Cámara, “Permitir”.', 'Volvé acá y tocá Reintentar.'],
+      android: ['Tocá el ícono que está a la izquierda de la dirección del sitio.', 'Entrá en “Permisos” y activá Cámara.', 'Volvé acá y tocá Reintentar.']
+    };
+    const PL = mobile ? [['iphone', 'iPhone (Safari)'], ['android', 'Android (Chrome)']] : [['desktop', 'Computadora'], ['iphone', 'iPhone (Safari)'], ['android', 'Android (Chrome)']];
+    const plat = PL.some(x => x[0] === this.state.plat) ? this.state.plat : PL[0][0];
+    const photoShown = !!p.photo && isCamera && !isPd;
+    const chipOk = (s === 'active' || s === 'noface' || s === 'model-error' || isPd) && !photoShown;
+    const linkOk = !!p.productLink && !isPd;
+    return {
+      isCamera, is3d, isLoading, isError,
+      labelTop: mobile ? '112px' : '14px',
+      hintTop: mobile ? '108px' : '14px',
+      zoneTop: mobile ? '54%' : '50%',
+      neutralPad: mobile ? '104px 20px 20px' : '20px',
+      chipJustify: mobile ? 'center' : 'flex-start',
+      showZone: (p.showSafeZone ?? true) && !isPd && s !== 'noface',
+      guideIdle: pdLiveList.includes(s) && !pd.good,
+      guideGood: pdLiveList.includes(s) && !!pd.good,
+      showChip: chipOk && !(isPd && mobile === false && false),
+      frameName: p.frameName ?? '', frameAi: !!p.frameAi,
+      showLink: linkOk, noLink: !linkOk, onLink: e2 => { e2 && e2.preventDefault && e2.preventDefault(); (p.onProductLink ?? (() => {}))(); },
+      showNoFace: s === 'noface',
+      showModelError: s === 'model-error',
+      showPhoto: photoShown, shareSlot: !!p.shareSlot, onPhotoClose: p.onPhotoClose ?? (() => {}),
+      thumbW: mobile ? '56px' : '96px', thumbH: mobile ? '76px' : '54px',
+      flashOpacity: p.flash ? .75 : 0,
+      dSide: !mobile && isPd,
+      pdLive: pdLiveList.includes(s), pdCard: pdCardList.includes(s),
+      pd, card: p.card ?? {},
+      onPdRetry: p.onPdRetry ?? (() => {}), onPdClose: p.onPdClose ?? (() => {}),
+      steps: LABELS.map((label, i) => ({ label, done: i < step, active: i === step, pending: i > step })),
+      loadWidth: Math.round(((step + .5) / 3) * 100) + '%',
+      err: { ...e, hasPrimary: !!e.primary, hasSecondary: !!e.secondary, onPrimary: e.primary === 'Ver en 3D' ? on3d : onRetry, onSecondary: on3d },
+      isPermission: s === 'err-permission',
+      helpOpen: this.state.help, showErrIcon: !(s === 'err-permission' && this.state.help),
+      chevronRot: this.state.help ? 'rotate(180deg)' : 'none',
+      toggleHelp: () => this.setState(st => ({ help: !st.help })),
+      platforms: PL.map(([id, label]) => ({ label, selected: id === plat, idle: id !== plat, pick: () => this.setState({ plat: id }) })),
+      helpSteps: HELP[plat].map((t, i) => ({ n: i + 1, t }))
+    };
+  }
+}
+</script>
+</body>
+</html>
