@@ -29,13 +29,14 @@ Lo opera Sebastian (Raven-Net); al inicio la digitalización es un servicio manu
 - **DP:** estable y coincide con una tarjeta en ~2 %; ~60,5 mm de lejos para Sebastian contra 63–64 de Auglio. No mostrarla a una óptica sin validarla con un óptico.
 - **Ajustes finos:** las patillas se desvanecen hacia atrás (para no pasar sobre oreja y pelo) y hay un reflejo del entorno en marcos y lentes; confirmados con cámara. Ajustables con `?fade=` y `?light=`.
 - **Lentes de vidrio (ADR-033):** en los marcos generados con IA y en el "Acetato" de Sketchfab, la lente es una superficie propia con Fresnel; el reflejo es marcado en sol y sutil en lectura (`?reflect=`). Reflejan el panorama "Lebombo" (CC0, P-18 cerrado) y las de IA son curvas (curva base 6), así el reflejo muestra el ventanal y se desplaza al girar. Verificado con cámara simulada; falta la prueba con cámara real.
-- **Límites conocidos:** de perfil completo el anteojo desaparece (MediaPipe); la DP varía entre dispositivos (62 en celular, 58–59 en PC); `widget.js` pesa 664 KB (three 0.113 + `RGBELoader`, P-17).
+- **UI del widget (ADR-035):** implementado el diseño de Claude Design (copia en `design/`, porque Claude Design cierra el 14/12) en `widget/src/ui/`: carga, probador, filtros Sol/Receta, leyenda de IA, "Ver producto", DP con tarjeta, foto con vista previa, errores con ayuda de permiso y "Ver en 3D" (lugar previsto, sin función). Sin https abre solo "Ver en 3D". El `<script>` acepta `data-color` y `data-frame`. Verificado en el navegador sin cámara; falta la prueba con cámara.
+- **Límites conocidos:** de perfil completo el anteojo desaparece (MediaPipe); la DP varía entre dispositivos (62 en celular, 58–59 en PC); `widget.js` pesa 696 KB (three 0.113 + `RGBELoader`, P-17).
 - **Backlog:** 10 funciones a futuro con dificultad estimada (guía de talle, tinte, frame removal…) en `05-roadmap.md` (Sesión 4, revisado el 2026-10-21). No se prioriza hasta el piloto. El brief del widget prevé el crecimiento (sección 5) sin diseñarlo ahora.
-- **Esperando a Sebastian:** prueba con cámara real de las lentes curvas con el panorama; diseño en Claude Design; DP medida por un óptico; números de `?debug=1` en el celular para la DP; abrir el issue de `LICENSE` en el repo original. Pendientes abiertos: 12 (P-18 cerrado).
+- **Esperando a Sebastian:** prueba con cámara de la UI nueva en PC y celular (y de las lentes curvas con el panorama); DP medida por un óptico; números de `?debug=1` en el celular para la DP; abrir el issue de `LICENSE` en el repo original. Pendientes abiertos: 13 (suma P-19).
 
 ## 4. Próximos tres pasos
-1. Ajustes finos del widget y prueba embebido en un WordPress de prueba (cierra el empaquetado de la Fase 0).
-2. Diseño visual del widget: Sebastian lleva `docs/09-brief-widget.md` a Claude Design (ADR-030, colores por óptica ADR-031, marca discreta ADR-032); después se implementa en `widget/src/ui/`.
+1. Prueba con cámara de la UI nueva en PC y celular, ajustes que salgan y prueba embebido en un WordPress de prueba (cierra el empaquetado de la Fase 0).
+2. Grabar el video de 30 segundos de la Fase 0 con la UI nueva.
 3. Validar la DP contra un óptico y cerrar P-02/P-07 (generación 3D y peso de los GLB).
 
 ## 5. Protocolo de trabajo

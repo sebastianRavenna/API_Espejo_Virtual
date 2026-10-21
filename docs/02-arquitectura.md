@@ -104,6 +104,7 @@ create table frames (
   model_status text not null default 'pending', -- pending | ready | rejected
   glb_url text,
   thumbnail_url text,
+  product_url text,                 -- ficha del producto en la tienda; sin URL no hay "Ver producto" (ADR-034)
   source_photos jsonb,              -- URLs en R2
   created_at timestamptz default now()
 );

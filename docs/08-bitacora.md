@@ -4,6 +4,24 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-10-21 — Sesión 6: implementación del diseño del widget
+
+**Qué se hizo**
+- Commit de la Sesión 5 y ADR-034 (`063b5bd`).
+- **Diseño importado** desde Claude Design a `design/` (`57c20e0`): `Widget - Pantallas.dc.html`, `support.js` y los componentes que importa (Probador, Visor, Botón, Ícono, Tarjeta de medición), sin las etiquetas que inyecta el editor. El MCP `claude_design` no estaba en la sesión: se leyó con la API del proyecto desde el Chrome de Sebastian.
+- **Brief:** `09-brief-widget.md` suma la sección 6 con las reglas de la revisión (sin https → solo "Ver en 3D"; leyenda de IA; "Ver producto"; filtros por `kind`; ayuda de permiso; vista previa de foto; selector que se desplaza solo).
+- **UI implementada (ADR-035)** en `widget/src/ui/`: `widget.ts`, `styles.css`, `accent.ts`, `icons.ts`, `catalog.ts`. El `<script>` suma `data-color` (ADR-031) y `data-frame`.
+- **Motor (con OK de Sebastian):** getter `faceVisible` y `selectFrame()` que rechaza si el GLB no carga, para los avisos de cara no detectada y de marco que no cargó.
+- Verificado en el navegador, sin cámara (el panel la bloquea): permiso denegado con "¿Cómo lo habilito?" sin scroll interno; "Ver en 3D"; filtros; leyenda y "Ver producto"; selector que se desplaza al marco elegido; sin https por IP de la LAN (abre en 3D, aviso en consola); acento amarillo con texto negro; marco que no carga (GLB forzado a fallar); celular a 375 px; build y HTML pelada sin errores propios. Se corrigieron en el camino el centrado vertical de los filtros y el ancho del cartel del marco en celular.
+- `widget.js`: 696 KB (180 KB comprimido).
+
+**Pendiente**
+- Prueba con cámara de Sebastian en PC y celular (lista en el cierre de la sesión).
+- P-19: de dónde sale la leyenda de IA en producción.
+- Nombre comercial para "Probador por …" (P-03).
+
+---
+
 ## 2026-10-21 — Reflejos de entorno en las lentes (sesión paralela a la 5)
 
 **Qué se hizo**

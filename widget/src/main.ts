@@ -9,6 +9,9 @@
  * Attributes:
  *   data-key     tenant key (ADR-011); not used yet, the catalogue is built in (Fase 1)
  *   data-label   launcher text, default "Probátelos"
+ *   data-color   the shop's brand colour, hex (ADR-031); until /v1/catalog brings it
+ *   data-frame   id of the frame this product page sells: it opens selected and
+ *                gets no "Ver producto" link (ADR-034)
  *   data-target  CSS selector of the element to mount into, instead of after the script
  *   data-models  base URL of the GLB files; default: models-dev/ next to widget.js
  */
@@ -38,7 +41,7 @@ function mount(script: HTMLScriptElement | null): void {
     else document.body.appendChild(host);
 
     // Live tuning from the page URL: ?pitch=<degrees>, ?fade=<start>,<end> (mm), ?light=<n> (surroundings on the frame),
-    // ?reflect=<sun>,<reading> (lens reflection by frame kind), ?debug=1
+    // ?reflect=<sun>,<reading> (lens reflection by frame kind), ?color=<hex> (accent), ?debug=1
     const params = new URLSearchParams(location.search);
     const pitch = parseFloat(params.get('pitch') ?? '');
     const [fadeStart, fadeEnd] = (params.get('fade') ?? '').split(',').map(parseFloat);
@@ -47,6 +50,8 @@ function mount(script: HTMLScriptElement | null): void {
     new EspejoWidget(host, {
         modelsBaseUrl: modelsBaseUrl(script),
         label: script?.dataset.label || 'Probátelos',
+        color: params.get('color') ?? script?.dataset.color,
+        currentFrameId: script?.dataset.frame,
         debug: params.has('debug'),
         pitchDeg: Number.isFinite(pitch) ? pitch : undefined,
         templeFade: Number.isFinite(fadeStart) && Number.isFinite(fadeEnd) ? { startMm: fadeStart, endMm: fadeEnd } : undefined,

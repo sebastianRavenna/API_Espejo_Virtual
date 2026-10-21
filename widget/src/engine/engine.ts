@@ -74,6 +74,7 @@ export class TryOnEngine {
     private predictionInFlight = false;
     private frozen = false;
     private debugInfo: DebugInfo | null = null;
+    private faceSeen = false;
     private pd: PdMeasurement | null = null;
 
     // Recent face size samples in mm (iris ruler); the median rejects blinks and outliers
@@ -102,6 +103,11 @@ export class TryOnEngine {
 
     get canvas(): HTMLCanvasElement | null {
         return this.session ? this.session.renderer.domElement : null;
+    }
+
+    /** Whether the last tracked frame had a face in it (for the UI's "no face" hint). */
+    get faceVisible(): boolean {
+        return this.faceSeen;
     }
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
@@ -138,7 +144,8 @@ export class TryOnEngine {
             this.glassesObj.visible = false;
             scene.add(this.glassesObj);
         }
-        void this.selectFrame(this.selectedFrameId);
+        // The UI hears about a model that does not load from its own selectFrame call
+        this.selectFrame(this.selectedFrameId).catch(() => {});
 
         // Swap the synthetic room for the panorama as soon as it is available
         const envUrl = new URL(CFG.environment.file, this.modelsBaseUrl).href;
@@ -178,6 +185,7 @@ export class TryOnEngine {
         s.renderer.domElement.remove();
         this.frozen = false;
         this.predictionInFlight = false;
+        this.faceSeen = false;
     }
 
     // ── Frames ───────────────────────────────────────────────────────────────
@@ -185,6 +193,7 @@ export class TryOnEngine {
     /**
      * Each GLB loads once and is cached. The new frame takes over the current
      * pose, so switching while the face is tracked does not jump.
+     * Rejects when the model cannot be loaded (the next call retries).
      */
     selectFrame(id: string): Promise<void> {
         this.selectedFrameId = id;
@@ -216,6 +225,7 @@ export class TryOnEngine {
             this.glassesObj = g;
         }).catch((err) => {
             console.error(`[glasses] could not load model ${id}`, err);
+            throw err;
         });
     }
 
@@ -351,6 +361,7 @@ export class TryOnEngine {
         this.faceWidthMmSamples.length = 0;
         this.faceHeightMmSamples.length = 0;
         this.debugInfo = null;
+        this.faceSeen = false;
     }
 
     private renderPrediction(s: Session): void {
@@ -365,6 +376,7 @@ export class TryOnEngine {
         const results = s.landmarker.detectForVideo(video, performance.now());
         const glasses = this.glassesObj;
         const faces = results.faceLandmarks;
+        this.faceSeen = !!faces && faces.length > 0;
 
         if (faces && faces.length > 0 && glasses) {
             glasses.visible = true;

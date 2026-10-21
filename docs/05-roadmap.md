@@ -13,6 +13,7 @@ Orden de trabajo fijo: spike técnico → flujos y esquema mínimo → piloto co
 - [ ] Agregar la estimación de DP con landmarks de iris. **Implementada y probada con cámara (ADR-027): estable, coincide con una tarjeta en ~2 % y se muestra como DP de lejos. Falta compararla con una DP medida por un óptico (Auglio da 3 mm más).**
 - [x] Probar Hunyuan3D multi-vista con fotos de 3 marcos y evaluar el resultado (2026-10-18, fotos de producto de Edel-Optics). Acetato: muy bien. Metálico fino: reconocible, pero más grueso que el real y con artefactos. Probados en el espejo con cámara el 2026-10-19: el de sol, excelente (ver `08-bitacora.md`).
 - [ ] Empaquetar como un solo `widget.js` con Vite y probarlo embebido en una página WordPress y en una HTML pelada. **Hecho el empaquetado (TypeScript + Vite, botón + modal en Shadow DOM, ADR-028/029) y probado en la HTML pelada (2026-10-19). Probado con cámara en PC y celular: funciona igual que antes. Falta WordPress.**
+- [ ] Diseño visual del widget en Claude Design e implementación (ADR-030, ADR-035). **Diseño aprobado y copiado en `design/`; UI implementada y verificada en el navegador sin cámara (2026-10-21). Falta la prueba con cámara en PC y celular.**
 
 **Criterio de salida:** un video de 30 segundos que le mostrarías a una óptica sin vergüenza.
 
