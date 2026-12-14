@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CFG } from './constants';
 
 // Internal render width; the canvas is scaled with CSS to fit the modal
 const CANVAS_WIDTH = 960;
@@ -17,8 +18,11 @@ export function createVideoBackground(video: HTMLVideoElement, camera: THREE.Cam
     const vw = video.videoWidth;
     const vh = video.videoHeight;
 
-    const bg = new THREE.Texture(video);
-    bg.encoding = THREE.sRGBEncoding;  // camera frames are sRGB; without this the output encoding brightens them twice
+    // VideoTexture, not a plain Texture: since r152 an sRGB texture is uploaded as
+    // SRGB8_ALPHA8, and Chrome cannot copy a <video> into that format (the camera
+    // shows black). VideoTexture uploads it as is and decodes sRGB in the shader.
+    const bg = new THREE.VideoTexture(video);
+    bg.colorSpace = THREE.SRGBColorSpace;  // camera frames are sRGB; without this the output conversion brightens them twice
     bg.minFilter = THREE.LinearFilter;
 
     // Double-sided basic material (as upstream): the sprite is mirrored with a negative
@@ -34,6 +38,15 @@ export function createVideoBackground(video: HTMLVideoElement, camera: THREE.Cam
     return { bg, sprite };
 }
 
+/**
+ * Colour given as linear RGB. three 0.113 used hex colours as they were; since
+ * r152 a hex colour is read as sRGB and converted to linear, which would darken
+ * the tinted lights and the synthetic room, so these keep their 0.113 values.
+ */
+function linear(hex: number): THREE.Color {
+    return new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace);
+}
+
 /** Create the scene lighting (key, fill, rim, accent, ambient). */
 export function createLights(): THREE.Light[] {
     // Key light — main illumination from upper front
@@ -41,7 +54,7 @@ export function createLights(): THREE.Light[] {
     key.position.set(0, 120, 250);
 
     // Fill light — softer, from left side to reduce harsh shadows
-    const fill = new THREE.DirectionalLight(0xeef0ff, 0.5);
+    const fill = new THREE.DirectionalLight(linear(0xeef0ff), 0.5);
     fill.position.set(-100, 40, 120);
 
     // Rim light — back-lighting for edge highlights on frame
@@ -53,7 +66,7 @@ export function createLights(): THREE.Light[] {
     topAccent.position.set(0, 200, 50);
 
     // Ambient — hemisphere for natural outdoor feel
-    const amb = new THREE.HemisphereLight(0xffffff, 0x444466, 0.5);
+    const amb = new THREE.HemisphereLight(0xffffff, linear(0x444466), 0.5);
 
     return [key, fill, rim, topAccent, amb];
 }
@@ -66,7 +79,7 @@ export function createLights(): THREE.Light[] {
  */
 export function createScreenEnvironment(renderer: THREE.WebGLRenderer, screenLight: number): THREE.Texture {
     const env = new THREE.Scene();
-    env.background = new THREE.Color(0x26262c);   // dim room
+    env.background = linear(0x26262c);            // dim room
 
     const screen = new THREE.Mesh(
         new THREE.PlaneGeometry(1.6, 1.0),
@@ -95,9 +108,10 @@ export function createRenderer(video: HTMLVideoElement): THREE.WebGLRenderer {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     r.setSize(CANVAS_WIDTH, CANVAS_WIDTH * video.videoHeight / video.videoWidth, false);
-    r.physicallyCorrectLights = true;
+    // Physically based light units are the only mode since r165 (0.113 needed
+    // physicallyCorrectLights = true for the same intensities)
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.1;
-    r.outputEncoding = THREE.sRGBEncoding;
+    r.toneMappingExposure = CFG.toneMappingExposure;
+    r.outputColorSpace = THREE.SRGBColorSpace;
     return r;
 }

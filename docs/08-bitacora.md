@@ -4,6 +4,33 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-12-14 — Sesión 8: three.js 0.113 → 0.187 (P-17, etapa 1 del plan)
+
+**Qué se hizo**
+- Sesión abierta desde la Sesión 7 para el primer paso de la etapa 1 de `10-plan-produccion.md`. Sebastian aprobó la actualización (avisado el costo de 2 a 4 días, sin gastos) y la dependencia nueva `@types/three` (solo desarrollo), y eligió capturas con pose fija, sin cara ni fotos bajadas.
+- Rama `engine/p17-three-update`, desde `docs/sesion-7-plan-produccion` (`78f5024`).
+- **Capturas de control:** `widget/dev/render-check.html` dibuja los seis marcos de frente y girados 35° con la escena, luces, entorno y materiales del motor, sin cámara ni MediaPipe. Se capturan con Edge o Chrome sin interfaz: `widget/scripts/render-check.mjs` (Node, protocolo de DevTools, sin dependencias). Dos corridas dan la misma imagen exacta. Referencias con 0.113: panorama, entorno sintético y acercamiento a 6 px/mm.
+- **Actualización a three 0.187.0 (ADR-038):** `colorSpace`/`outputColorSpace`; colores de luces y sala sintética en lineal; `physicallyCorrectLights` eliminado (es el único modo); `HDRLoader` en vez de `RGBELoader` (deprecado), con `rollEquirect` para medias precisiones; rutas `three/addons/`; la fórmula de `transparency` reproducida en el shader de las lentes; transmisión de los GLB apagada.
+- **Comparación:** con los cambios de API solos, el "Sol" y las lentes de sol salían ~5 % más oscuros. Causa: la curva ACES de three cambió en la r124. Exposición 1,1 → 1,34 (`CFG.toneMappingExposure`, ajustada con las dos curvas). Después, "Metal" se veía más ámbar porque la r187 lee su `KHR_materials_transmission`: se apaga. Resultado: diferencia media de 0,2 a 1,4 niveles sobre 255 por recuadro (máx. 3,1 en el "Sol" de cerca y girado). Capturas en `models-dev/captures-p17/` (`before-*`, `after-*` y `compare-*`).
+- **Bug que las capturas no mostraban:** con el widget real y la cámara simulada, el fondo salía negro (`GL_INVALID_OPERATION` en `glCopySubTextureCHROMIUM`): Chrome no copia un `<video>` a una textura SRGB8. Se pasó a `VideoTexture`. Verificado: el canvas tiene los mismos valores de color que el video, cargan MediaPipe, el panorama y los seis marcos, cerrar y reabrir el modal anda, sin errores.
+- `npm run typecheck` y `npm run build` limpios. `widget.js`: 695,61 KB (179,64 KB comprimido), antes 696,08 (180,33): no se achicó.
+
+**Pendiente**
+- Prueba con cámara real de Sebastian (`npm run dev`, PC y celular; mejor con `?debug=1`). Qué mirar, comparando con lo que recuerda de antes:
+  1. **Imagen de la cámara:** con los mismos colores que antes, ni pálida ni más oscura. Es lo que más cambió por dentro (`VideoTexture`); en Safari iOS, que no quede negra.
+  2. **Brillo de los marcos:** el "Sol" de Sketchfab (blanco) y el rosado de "IA · Metal", ni más apagados ni más quemados (exposición 1,34).
+  3. **Lentes de lectura** ("Acetato", "IA · Acetato", "IA · Metal"): los ojos se ven limpios; el reflejo es sutil y aparece hacia los bordes al girar.
+  4. **Lentes de sol** ("IA · Sol"): el ventanal del panorama se ve en la lente y se desplaza al girar la cabeza.
+  5. **"Metal" de Sketchfab:** lentes ámbar translúcidas, se ven los ojos.
+  6. **Patillas:** siguen desvaneciéndose hacia atrás y la del fondo se esconde al girar.
+  7. **Fluidez en el celular:** igual que antes (sin tirones nuevos al mover la cabeza).
+  8. **Abrir y cerrar el modal** varias veces seguidas y cambiar de marco: la cámara vuelve siempre.
+  9. **Foto:** sale con los mismos colores que la pantalla.
+- `npm audit` marca una vulnerabilidad moderada de Vite 6.4.4 (`server.fs.deny`), solo del dev server y anterior a esta sesión; se arregla con 6.4.6 (fuera de alcance).
+- Sin commitear.
+
+---
+
 ## 2026-12-14 — Sesión 7: revisión integral y plan de salida a producción (sin código)
 
 **Qué se hizo**

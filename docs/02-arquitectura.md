@@ -31,7 +31,7 @@ Todo el procesamiento de video (cámara, tracking, oclusor, render 3D y estimaci
 | Capa | Herramienta | Costo |
 |---|---|---|
 | Tracking facial e iris | MediaPipe Tasks Vision (FaceLandmarker) | 0 |
-| Render 3D | Three.js (espejo) y `<model-viewer>` (visor 360). El widget usa three 0.113 (2020), la del repo original; actualizarlo es P-17 | 0 |
+| Render 3D | Three.js (espejo) y `<model-viewer>` (visor 360). El widget usa three 0.187.0 desde el 2026-12-14 (ADR-038; antes 0.113, la del repo original) | 0 |
 | Widget y panel (estáticos) | Cloudflare Pages (ADR-021) | 0 (estáticos ilimitados, 500 builds/mes) |
 | Endpoint público del widget | Cloudflare Workers | 0 (100k req/día) |
 | Base de datos y auth | Supabase, proyecto nuevo en la organización paga | USD 10/mes |

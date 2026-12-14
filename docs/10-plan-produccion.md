@@ -53,7 +53,7 @@ Build verificado el 2026-12-14: `npm run build` compila sin errores (`widget.js`
 | B1 | Cámara ortográfica y orientación armada con tres landmarks (línea de ojos y frente–mentón), con 7° de corrección a ojo | `scene.ts:10`, `engine.ts:403-414`, `constants.ts:62` | A 35 cm la perspectiva es fuerte: las patillas deberían achicarse hacia atrás un ~25 % y no lo hacen; la inclinación depende de la forma de cada cara. | Activar la matriz de pose de MediaPipe (`outputFacialTransformationMatrixes`, hoy en `false` en `mediapipe.ts:30`) y pasar a cámara en perspectiva con la focal estimada. Elimina el ajuste de 7° y baja el temblor (la pose sale de 468 puntos, no de 3). |
 | B2 | El oclusor de la cara es un abanico de 36 puntos del óvalo hacia un vértice hundido | `occluder.ts:30-49`, `engine.ts:455-468` | La nariz no tapa nada: al girar, el puente y las plaquetas se dibujan encima de la nariz. | Usar la malla completa de la cara (los 468 puntos con su triangulación) como oclusor de profundidad. |
 | B3 | Sin sombra del marco sobre la cara y sin igualar la luz del video | `scene.ts:38-59` (luces fijas) | Es lo que más delata el "sticker": el anteojo flota y tiene siempre la misma luz, sea de día o de noche. | Sombra de contacto barata (proyección difuminada bajo el aro y el puente) y exposición del anteojo según el brillo medio de la cara. |
-| B4 | three.js 0.113 (2020) | `package.json` (P-17) | Reflejos en cubos de 256 px, sin `KHR_materials_transmission`, sin `clearcoat` moderno ni `ior`; no descarta código sin usar. | Actualizar (una tarea, con capturas antes y después). Habilita vidrio y acetato creíbles. |
+| B4 | three.js 0.113 (2020) | `package.json` (P-17) | Reflejos en cubos de 256 px, sin `KHR_materials_transmission`, sin `clearcoat` moderno ni `ior`; no descarta código sin usar. | Actualizar (una tarea, con capturas antes y después). Habilita vidrio y acetato creíbles. **Hecho el 2026-12-14: three 0.187.0, mismo aspecto (ADR-038).** |
 | B5 | El anteojo se apoya siempre en el mismo punto (landmark 168 con corrimientos fijos) | `constants.ts:58-60` | Un marco de puente ancho debería caer más abajo en una nariz fina; hoy todos calzan igual. | "Calce físico": bajar el marco hasta que el puente toque la nariz, usando `bridge_mm` y el ancho de la nariz. Va después de B1. |
 | B6 | Suavizado con interpolación de coeficiente variable | `engine.ts:429-446` | Aceptable; queda algo de temblor en reposo o de demora en movimiento. | Filtro One Euro (estándar para esto) sobre posición y rotación. |
 | B7 | El valor de respaldo del alto de cara es 75 mm y el real ronda 110 | `constants.ts:55` | Si el modal abre con la cara girada (sin muestras de iris todavía), el anteojo sale ~45 % más grande hasta el primer cuadro de frente. | Corregir el valor a ~110 y no mostrar el anteojo hasta tener la primera calibración. |
@@ -282,7 +282,7 @@ Motores de IA (amplía P-02):
 
 - Presupuesto por marco: ≤ 1 MB, ≤ 40.000 triángulos, texturas de 1K (guía de Khronos 3D Commerce para un ítem entre varios).
 - Compresión Meshopt antes que Draco (decodifica más rápido y su decodificador pesa mucho menos); texturas WebP o KTX2.
-- Depende de actualizar three.js (P-17): la 0.113 no lee esas extensiones.
+- Dependía de actualizar three.js (P-17): la 0.113 no leía esas extensiones. Resuelto por ADR-038 (three 0.187).
 
 ### 6.5 Costo y precio de referencia
 
