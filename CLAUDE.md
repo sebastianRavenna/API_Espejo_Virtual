@@ -19,10 +19,12 @@ Lo opera Sebastian (Raven-Net); al inicio la digitalización es un servicio manu
 | `docs/07-decisiones.md` | ADR + pendientes de decisión | **Siempre** que un pedido pueda contradecir algo ya decidido |
 | `docs/08-bitacora.md` | Registro por sesión | Para retomar contexto de sesiones anteriores |
 | `docs/09-brief-widget.md` | Brief de diseño del widget para Claude Design | Se diseña o se implementa la UI del widget |
+| `docs/10-plan-produccion.md` | Revisión integral del 2026-12-14: hallazgos de código, competencia, plan de DP, banco 3D, plan por etapas | Se planifica la salida a producción, se toca la DP o el pipeline 3D, o se prioriza trabajo |
 | `docs/source/` | Plan, prompt inicial e instrucciones originales (congelados) | Solo como referencia histórica; manda `docs/` |
 
-## 3. Estado actual (2026-10-21)
-- **Fase:** 0 — Spike técnico, en curso.
+## 3. Estado actual (2026-12-14)
+- **Fase:** 0 — Spike técnico, en curso. Sin trabajo de código desde el 2026-10-21.
+- **Revisión integral (2026-12-14, sin código):** `docs/10-plan-produccion.md`. El spike funciona pero no hay producto: no existe la base de datos (verificado en Supabase), ni Worker, ni R2. Hay 10 bloqueantes de producción (MediaPipe desde un CDN ajeno, `widget.js` monolítico, sin manejo de fallas del dispositivo) y 7 de realismo (sin perspectiva, la nariz no ocluye, sin sombras). Los seis marcos actuales no se pueden mostrar a una óptica (CC-BY o fotos de marcas). **Posicionamiento decidido (ADR-036, reemplaza a ADR-014):** ser el mejor probador para la óptica chica y mediana de la región en cinco frentes (3D desde fotos en 24–48 h, DP validada, precio en pesos y plataformas locales, realismo, soporte). **Biblioteca compartida decidida (ADR-037):** el modelo 3D se separa del catálogo (`models` + `frames`); los anteojos de marca compartidos se digitalizan gratis dentro del cupo del plan; los privados y los diseños propios, pagos. Cupos y precios `TBD` hasta el piloto. Modifica ADR-002, ADR-008, ADR-012 y dos reglas de la sección 6.
 - **Repo:** https://github.com/sebastianRavenna/API_Espejo_Virtual (rama `main`).
 - **Hecho:** `widget/` es TypeScript + Vite, sin React (ADR-028). Genera un solo `widget.js` que inserta un botón "Probátelos" y abre el probador en un modal con Shadow DOM (ADR-029). Probado en la página de desarrollo y en una HTML pelada, y con cámara en PC y celular: funciona igual que antes (quedan ajustes finos). El motor conserva todo lo validado con cámara: escala por iris (ADR-025), DP de lejos (ADR-027), oclusores, patillas con 7° de inclinación, seis marcos (tres de Sketchfab y tres generados con Hunyuan3D-2mv).
 - **Hunyuan3D (P-02):** en Colab dio formas muy buenas en acetato (el de sol, excelente en cámara) y aceptables en metal fino. Prototipo de post-proceso en `blender/prototype_postprocess.py`.
@@ -32,12 +34,12 @@ Lo opera Sebastian (Raven-Net); al inicio la digitalización es un servicio manu
 - **UI del widget (ADR-035):** implementado el diseño de Claude Design (copia en `design/`, porque Claude Design cierra el 14/12) en `widget/src/ui/`: carga, probador, filtros Sol/Receta, leyenda de IA, "Ver producto", DP con tarjeta, foto con vista previa, errores con ayuda de permiso y "Ver en 3D" (lugar previsto, sin función). Sin https abre solo "Ver en 3D". El `<script>` acepta `data-color` y `data-frame`. Verificado en el navegador sin cámara; falta la prueba con cámara.
 - **Límites conocidos:** de perfil completo el anteojo desaparece (MediaPipe); la DP varía entre dispositivos (62 en celular, 58–59 en PC); `widget.js` pesa 696 KB (three 0.113 + `RGBELoader`, P-17).
 - **Backlog:** 10 funciones a futuro con dificultad estimada (guía de talle, tinte, frame removal…) en `05-roadmap.md` (Sesión 4, revisado el 2026-10-21). No se prioriza hasta el piloto. El brief del widget prevé el crecimiento (sección 5) sin diseñarlo ahora.
-- **Esperando a Sebastian:** prueba con cámara de la UI nueva en PC y celular (y de las lentes curvas con el panorama); DP medida por un óptico; números de `?debug=1` en el celular para la DP; abrir el issue de `LICENSE` en el repo original. Pendientes abiertos: 13 (suma P-19).
+- **Esperando a Sebastian:** prueba con cámara de la UI nueva en PC y celular (y de las lentes curvas con el panorama); DP medida por un óptico; números de `?debug=1` en el celular para la DP; abrir el issue de `LICENSE` en el repo original; medirse la DP en cualquier óptica (no hace falta oftalmólogo); OK para bajar retratos CC0 y probar la hipótesis del contorno del iris. Pendientes abiertos: 15 (suma P-22 a P-24; P-19, P-20 y P-21 cerradas por ADR-036 y ADR-037).
 
 ## 4. Próximos tres pasos
-1. Prueba con cámara de la UI nueva en PC y celular, ajustes que salgan y prueba embebido en un WordPress de prueba (cierra el empaquetado de la Fase 0).
-2. Grabar el video de 30 segundos de la Fase 0 con la UI nueva.
-3. Validar la DP contra un óptico y cerrar P-02/P-07 (generación 3D y peso de los GLB).
+1. Sebastian se mide la DP con un pupilómetro en una óptica; en paralelo, prueba de la cara impresa y prueba con cámara de la UI nueva en PC, Android, Safari iOS e Instagram (etapa 0 de `10-plan-produccion.md`).
+2. Motor de producción (etapa 1): three.js al día, pose y perspectiva, malla oclusora, sombras, MediaPipe propio, cargador liviano y "Ver en 3D". Recién ahí, el video de 30 segundos, con marcos propios.
+3. DP v2 y backend mínimo con el esquema corregido (etapas 2 y 3).
 
 ## 5. Protocolo de trabajo
 **Al recibir un prompt:**
@@ -57,7 +59,7 @@ Lo opera Sebastian (Raven-Net); al inicio la digitalización es un servicio manu
 ## 6. Decisiones innegociables
 - El procesamiento de video (tracking, DP, render) ocurre solo en el navegador. Nunca se sube video ni imágenes de la cara.
 - Los assets 3D (GLB, texturas) van a Cloudflare R2, nunca a Supabase Storage.
-- Costo fijo mínimo: el único costo fijo aceptado es el proyecto Supabase; la generación 3D se traslada a la óptica.
-- La óptica es dueña de sus registros desde el esquema (multi-tenant con RLS).
+- Costo fijo mínimo: el único costo fijo aceptado es el proyecto Supabase. La generación 3D la paga la óptica por marco, salvo los anteojos de marca que se comparten en la biblioteca, gratis dentro del cupo de su plan (ADR-037).
+- La óptica es dueña de su catálogo, sus métricas y sus fotos desde el esquema (multi-tenant con RLS). Los modelos 3D compartidos son del producto, con licencia de uso para cada óptica (ADR-037).
 - Ningún modelo 3D se publica sin revisión humana.
 - La DP se presenta siempre como estimación con aviso, nunca como medición clínica.

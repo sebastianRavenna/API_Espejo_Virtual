@@ -4,6 +4,36 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-12-14 — Sesión 7: revisión integral y plan de salida a producción (sin código)
+
+**Qué se hizo**
+- Sebastian pidió revisar todo lo hecho, comparar con Fittingbox, PDMeasure y Auglio, y planificar la salida a producción "intentando ser la mejor aplicación del mercado"; además, cómo bajar el error de la DP y cómo armar un banco de marcos 3D.
+- Lectura completa de `docs/` y de todo el código de `widget/src/` y `blender/`. Build verificado: compila limpio, 696 KB.
+- Tres investigaciones web en paralelo (competencia, precisión de DP, fuentes de modelos 3D), con fuentes citadas.
+- Resultado: **`docs/10-plan-produccion.md`** (resumen, estado real, hallazgos de código con archivo y línea, competencia, plan de DP, banco 3D, plan en siete etapas y decisiones pendientes).
+- Sebastian preguntó si la base de datos estaba bien: **no existe**. Verificado en el repo y en Supabase (tres proyectos, ninguno de Espejo Virtual). Se revisó el borrador de esquema (§3.7).
+
+**Hallazgos principales**
+- Código: 10 bloqueantes de producción y 7 de realismo. Los más serios: MediaPipe desde un CDN ajeno sin respaldo, `widget.js` monolítico, cámara ortográfica, la nariz no ocluye, sin sombras.
+- Bug: si el GLB no carga, la DP dice "No vemos tu cara" (`engine.ts:381-474`).
+- Los seis marcos actuales no sirven para el video: tres son CC-BY (crédito obligatorio) y tres salen de fotos de marcas, de uso interno.
+- Competencia: Bisell (Tiendanube, Argentina) no estaba en el análisis. No existe un producto relevante llamado "PDMeasure". Nadie publica validación de su DP.
+- DP: el iris como regla tiene un piso de ~2 mm de error medio. La corrección de convergencia implementada es correcta. Errores propios: promedio con el diámetro vertical, distancias en 3D con la profundidad de MediaPipe, iris mínimo de 20 px, contorno posiblemente ~6 % grande (dato informal).
+- Banco 3D: no hay base licenciable ni CAD de fabricantes; los marketplaces pagos prohíben el uso web. Se construye: generador paramétrico propio (el prototipo ya extrae el contorno de la lente) más IA para acetato.
+
+Pendientes nuevos: P-20 (posicionamiento, choca con ADR-014), P-21 (modelos reutilizables, choca con ADR-012 y toca una regla innegociable), P-22 (tests), P-23 (MediaPipe propio), P-24 (ANMAT). No se tocó código.
+
+**Decisiones de Sebastian (mismo día)**
+- **ADR-036:** se revierte ADR-014. El producto apunta a ser el mejor probador para la óptica chica y mediana de la región, en cinco frentes. Se le recordó el texto de ADR-014 antes de registrarla y se avisó el costo: el piloto se aleja 8 a 10 semanas de trabajo. Cierra P-20.
+- **P-21, propuesta de Sebastian (en discusión):** si la óptica deja reutilizar el modelo en otras ópticas, la digitalización es gratis; si no, paga por anteojo; compartir solo vale para anteojos de marca. Claude: es coherente (es el esquema de Fittingbox), pero contradice ADR-002 y la regla "la generación 3D se traslada a la óptica", así que propone un cupo de digitalizaciones gratis por plan; además, "privado" en un anteojo de marca solo significa "no reutilizamos tu archivo", y los diseños propios de una óptica serían siempre privados y pagos. Sebastian aceptó el cupo → **ADR-037** (cierra P-21 y P-19). Modifica ADR-002, ADR-008 y ADR-012 y dos reglas innegociables de `CLAUDE.md` §6 (generación 3D y propiedad de los registros), avisado antes. El esquema de `02-arquitectura.md` suma `models` (compartido o privado, con índice único por marca + modelo + color + calibre) y `frames` pasa a apuntar a un modelo. Cupos y precios `TBD` hasta el piloto.
+- **DP:** Sebastian no sabe cuándo irá al oftalmólogo. Se le aclaró que no hace falta: cualquier óptica la mide en un minuto con pupilómetro, y puede figurar en la orden de trabajo de sus anteojos. Claude ofreció probar la hipótesis del contorno de iris con retratos CC0 de alta resolución; espera OK para bajarlos.
+
+**Pendiente**
+- Sebastian: DP en una óptica; OK para los retratos CC0; la prueba con cámara de la UI nueva sigue pendiente desde octubre.
+- Sin commitear.
+
+---
+
 ## 2026-10-21 — Sesión 6: implementación del diseño del widget
 
 **Qué se hizo**

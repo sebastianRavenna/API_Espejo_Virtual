@@ -2,6 +2,8 @@
 
 Orden de trabajo fijo: spike técnico → flujos y esquema mínimo → piloto con una óptica → producto vendible → pipeline automatizado.
 
+**Propuesta en revisión (2026-12-14):** `10-plan-produccion.md` §7 propone siete etapas hasta producción, con trabajo de motor, DP y banco 3D que estas fases no tienen. Las fases de abajo siguen vigentes hasta que Sebastian apruebe el plan nuevo.
+
 ## Fase 0 — Spike técnico · 1 a 2 semanas · **en curso** (desde 2026-10-18)
 
 **Objetivo:** demostrar que funciona y tener algo para mostrar. Sin backend.
