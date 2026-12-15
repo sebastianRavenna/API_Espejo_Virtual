@@ -27,7 +27,7 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
   8. **Abrir y cerrar el modal** varias veces seguidas y cambiar de marco: la cámara vuelve siempre.
   9. **Foto:** sale con los mismos colores que la pantalla.
 - `npm audit` marca una vulnerabilidad moderada de Vite 6.4.4 (`server.fs.deny`), solo del dev server y anterior a esta sesión; se arregla con 6.4.6 (fuera de alcance).
-- Sin commitear.
+- Commit `c38a5c2` en la rama `engine/p17-three-update`, subida a GitHub (sin unir a `main`).
 
 ---
 
@@ -57,7 +57,7 @@ Pendientes nuevos: P-20 (posicionamiento, choca con ADR-014), P-21 (modelos reut
 
 **Pendiente**
 - Sebastian: DP en una óptica; OK para los retratos CC0; la prueba con cámara de la UI nueva sigue pendiente desde octubre.
-- Sin commitear.
+- Commit `78f5024` (rama `docs/sesion-7-plan-produccion`).
 
 ---
 
