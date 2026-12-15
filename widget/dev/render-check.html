@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Espejo Virtual · render check</title>
+  <style>
+    body { margin: 0; background: #111; color: #ddd; font: 14px system-ui, sans-serif; }
+    #status { position: fixed; right: 8px; bottom: 8px; background: #000a; padding: 4px 8px; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Dev only (not part of widget.js): draws every frame with a fixed pose, no camera
+       and no face tracking, so renders can be compared across engine changes.
+       Open /dev/render-check.html; ?scale=<px per mm>&yaw=<degrees>&env=synthetic -->
+  <div id="sheet"></div>
+  <div id="status">rendering…</div>
+  <script type="module" src="./render-check.ts"></script>
+</body>
+</html>

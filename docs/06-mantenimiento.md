@@ -35,8 +35,8 @@ Costos variables: generación 3D por marco (trasladada a la óptica) y comisione
 ## Baja de una óptica
 
 - **Suspensión (falta de pago):** `status = 'suspended'`. El catálogo vuelve vacío de inmediato, o cuando vence el caché del Worker (`TBD`: TTL). Se reactiva volviendo a `active`.
-- **Baja definitiva:** al borrar el `tenant` se borran en cascada sus `frames` y `try_on_events`. **Pero R2 no se borra solo:** hay que eliminar a mano los GLB, las miniaturas y las fotos fuente del tenant. Para hacerlo fácil conviene que todas sus rutas en R2 empiecen con el `tenant_id` (`TBD`: convención de rutas en R2).
-- `TBD`: política de retención. Preguntas: ¿cuánto se guardan los datos después de la baja? ¿La óptica puede llevarse sus GLB? Los términos de servicio dicen que la óptica es dueña de sus registros; falta definir qué pasa con los modelos que pagó.
+- **Baja definitiva:** al borrar el `tenant` se borran en cascada sus `frames`, sus `try_on_events` y sus `models` privados. **Los modelos compartidos quedan en la biblioteca** (son del producto, ADR-037). **Pero R2 no se borra solo:** hay que eliminar a mano los GLB, las miniaturas y las fotos fuente del tenant. Para hacerlo fácil conviene que todas sus rutas en R2 empiecen con el `tenant_id` (`TBD`: convención de rutas en R2).
+- `TBD`: política de retención. Preguntas: ¿cuánto se guardan los datos después de la baja? ¿La óptica puede llevarse los GLB de sus modelos privados, que pagó? Los compartidos no se entregan: son del producto (ADR-037).
 
 ## Rotación de clave
 

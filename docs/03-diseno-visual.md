@@ -54,7 +54,7 @@ Durante el spike la UI es mínima pero prolija: termina en un video para mostrar
 | Situación | Qué ve el usuario (borrador) |
 |---|---|
 | Cargando modelo | Indicador de carga sobre el canvas |
-| Sitio sin HTTPS | "El probador necesita una conexión segura (https). Avisale a la óptica." Esto debería detectarse antes de pedir la cámara. |
+| Sitio sin HTTPS | No se muestra error: el modal abre directo en "Ver en 3D", sin la pestaña "Probátelos", y el aviso técnico va solo a la consola (`09-brief-widget.md` §6, ADR-035). Se detecta antes de pedir la cámara. |
 | Permiso de cámara denegado | "No pudimos acceder a la cámara. Podés habilitarla en la configuración del navegador o ver los marcos en 3D." Ofrece el visor 360. |
 | Dispositivo sin cámara | Solo visor 360, sin el botón "Probar" |
 | No se detecta una cara | "Acercate y mirá a la cámara con buena luz." |

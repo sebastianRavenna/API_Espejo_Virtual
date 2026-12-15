@@ -39,9 +39,18 @@ Reglas:
 - La óptica garantiza que tiene derechos sobre las fotos que entrega; eso queda en los términos de servicio. Sebastian es procesador, no dueño del catálogo.
 - Al principio se cobra por transferencia y la activación es manual. El cobro automático (MercadoPago suscripciones) llega recién con más de cinco clientes.
 - Si la óptica deja de pagar, pasa a `suspended`: la API devuelve catálogo vacío y el espejo no muestra marcos. No hace falta más protección.
-- El costo de generar modelos 3D se traslada a la óptica dentro del cargo por marco.
+- El costo de generar modelos 3D se traslada a la óptica dentro del cargo por marco, **salvo los anteojos de marca que se comparten** (ADR-037, 2026-12-14):
 
-`TBD`: precios. Preguntas: ¿cuánto sale el abono mensual y cuánto cada marco digitalizado? ¿El abono tiene escalones por cantidad de marcos activos, como hacen todos los competidores? ¿Cuánto dura el `trial`? La Fase 2 tiene como criterio de salida responder "cuánto pagaría".
+  | Caso | Precio |
+  |---|---|
+  | Anteojo de marca que ya está en la biblioteca | Gratis, al instante |
+  | Anteojo de marca nuevo, compartido | Gratis dentro del cupo mensual del plan; por encima, `TBD` |
+  | Anteojo de marca nuevo, privado (no se reutiliza) | Pago por marco |
+  | Diseño propio de la óptica | Siempre privado y pago |
+
+  La óptica es dueña de su catálogo, sus métricas y sus fotos; el modelo compartido es del producto, con licencia de uso para cada óptica. Cupos y precios: `TBD`.
+
+`TBD`: precios. Preguntas: ¿cuánto sale el abono mensual, cuántas digitalizaciones de marca compartidas incluye cada plan (ADR-037) y cuánto cada marco privado? ¿El abono tiene escalones por cantidad de marcos activos, como hacen todos los competidores? ¿Cuánto dura el `trial`? La Fase 2 tiene como criterio de salida responder "cuánto pagaría".
 
 Argumento comercial principal según el plan: las métricas ("el modelo X lo probaron 300 personas este mes") y un servicio local, en español, con WordPress/WooCommerce y MercadoPago. **Ver "Competencia": parte de ese argumento ya no diferencia.**
 
@@ -120,7 +129,15 @@ Su propia comparativa es sesgada a su favor, así que hay que verificar estos da
 - **Idiomas del sitio:** inglés, alemán, **español** y japonés.
 - **Precio:** según su comparativa, Starter USD 49/mes (15 marcos, 200 usuarios), Basic USD 119 (con DP automática) y Professional USD 369. Su página de precios pide cotización.
 
-### Por qué competimos por mercado local y no por tecnología
+### Actualización del 2026-12-14
+
+Investigación nueva en `10-plan-produccion.md` §4. Lo que cambia respecto de lo de arriba:
+- **Bisell** (Tiendanube, Argentina) es el competidor local más directo y no estaba acá: 3D desde 5 fotos de celular en ~10 días hábiles, abono mensual sin publicar, sin DP.
+- **GlassOn**: USD 49/mes por 50 modelos, 3D desde 2 fotos en menos de 24 h, con remoción de anteojos y visor 360 incluidos.
+- Fittingbox digitaliza entre EUR 9 y 250 por marco según el nivel; su DP usa tarjeta.
+- **El posicionamiento cambió (ADR-036, 2026-12-14):** el producto apunta a ser el mejor probador para la óptica chica y mediana de la región, en cinco frentes: 3D completo desde fotos en 24–48 h, DP con validación publicada, precio en pesos con plataformas locales, realismo a la par de los líderes y soporte cercano. La sección siguiente queda como antecedente: lo local sigue valiendo, pero ya no es lo único.
+
+### Antecedente (ADR-014, reemplazada): por qué competíamos por mercado local y no por tecnología
 
 La tecnología no diferencia: Fittingbox tiene 20 años de patentes y una base de 195.000 marcos, y Jeeliz y Auglio ya generan 3D con IA a partir de fotos. Un desarrollador solo no los supera en realismo ni en catálogo.
 

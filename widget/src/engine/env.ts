@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 /**
  * 360° panorama reflected on frames and lenses (ADR-033, P-18): Poly Haven's
@@ -13,7 +13,7 @@ let panorama: Promise<THREE.DataTexture> | null = null;
 export function loadPanorama(url: string, yawTurns: number): Promise<THREE.DataTexture> {
     if (!panorama) {
         panorama = new Promise<THREE.DataTexture>((resolve, reject) => {
-            new RGBELoader().load(url, (texture) => {
+            new HDRLoader().load(url, (texture) => {
                 rollEquirect(texture as THREE.DataTexture, yawTurns);
                 resolve(texture as THREE.DataTexture);
             }, undefined, reject);
@@ -39,16 +39,20 @@ export function panoramaEnvironment(renderer: THREE.WebGLRenderer, texture: THRE
  * half a turn brings the image's centre (Lebombo's window) into the reflection.
  */
 function rollEquirect(texture: THREE.DataTexture, turns: number): void {
-    const { data, width, height } = texture.image as unknown as { data: Uint8Array; width: number; height: number };
+    // HDRLoader gives RGBA half floats (Uint16Array); 0.113's RGBELoader gave RGBE bytes.
+    // Shifting whole texels works for either.
+    const { data, width, height } = texture.image as unknown as { data: Uint8Array | Uint16Array | Float32Array; width: number; height: number };
+    const channels = data.length / (width * height);
     const shift = Math.round(((turns % 1) + 1) % 1 * width);
     if (!shift) return;
-    const row = new Uint8Array(width * 4);
+    const rowLength = width * channels;
+    const row = data.slice(0, rowLength);
     for (let y = 0; y < height; y++) {
-        const start = y * width * 4;
-        row.set(data.subarray(start, start + width * 4));
+        const start = y * rowLength;
+        row.set(data.subarray(start, start + rowLength));
         for (let x = 0; x < width; x++) {
-            const from = ((x + shift) % width) * 4;
-            data.set(row.subarray(from, from + 4), start + x * 4);
+            const from = ((x + shift) % width) * channels;
+            data.set(row.subarray(from, from + channels), start + x * channels);
         }
     }
     texture.needsUpdate = true;

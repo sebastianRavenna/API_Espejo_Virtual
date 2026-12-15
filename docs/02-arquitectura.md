@@ -31,7 +31,7 @@ Todo el procesamiento de video (cámara, tracking, oclusor, render 3D y estimaci
 | Capa | Herramienta | Costo |
 |---|---|---|
 | Tracking facial e iris | MediaPipe Tasks Vision (FaceLandmarker) | 0 |
-| Render 3D | Three.js (espejo) y `<model-viewer>` (visor 360). El widget usa three 0.113 (2020), la del repo original; actualizarlo es P-17 | 0 |
+| Render 3D | Three.js (espejo) y `<model-viewer>` (visor 360). El widget usa three 0.187.0 desde el 2026-12-14 (ADR-038; antes 0.113, la del repo original) | 0 |
 | Widget y panel (estáticos) | Cloudflare Pages (ADR-021) | 0 (estáticos ilimitados, 500 builds/mes) |
 | Endpoint público del widget | Cloudflare Workers | 0 (100k req/día) |
 | Base de datos y auth | Supabase, proyecto nuevo en la organización paga | USD 10/mes |
@@ -94,19 +94,38 @@ create table tenants (
   created_at timestamptz default now()
 );
 
--- Marcos
-create table frames (
+-- Modelos 3D: la biblioteca (ADR-037). Compartidos (del producto) o privados (de una óptica)
+create table models (
   id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null references tenants(id) on delete cascade,
-  name text not null,
-  kind text not null,               -- sun | reading  (ADR-022; el plan decía sol | lectura)
+  visibility text not null,         -- shared | private
+  owner_tenant_id uuid references tenants(id) on delete cascade,  -- null si es compartido
+  brand text,                       -- null en un diseño propio de la óptica
+  model_code text, color_code text, -- impresos en la patilla por dentro
+  kind text not null,               -- sun | reading  (ADR-022)
   eye_size_mm int, bridge_mm int, temple_mm int,
   model_status text not null default 'pending', -- pending | ready | rejected
+  ai_generated boolean not null default false,  -- leyenda de IA (P-16; resuelve P-19)
   glb_url text,
   thumbnail_url text,
   source_photos jsonb,              -- URLs en R2
+  created_at timestamptz default now(),
+  check ((visibility = 'shared') = (owner_tenant_id is null)),
+  check (visibility = 'private' or brand is not null)  -- solo los de marca se comparten
+);
+-- El mismo anteojo de marca entra una sola vez a la biblioteca compartida
+create unique index models_shared_key on models (brand, model_code, color_code, eye_size_mm)
+  where visibility = 'shared';
+
+-- Marcos: el catálogo de cada óptica, que apunta a un modelo
+create table frames (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  model_id uuid not null references models(id),
+  name text not null,               -- como lo llama la óptica
+  product_url text,                 -- ficha del producto en la tienda; sin URL no hay "Ver producto" (ADR-034)
   created_at timestamptz default now()
 );
+-- Además: un private solo lo puede usar su dueña (trigger o check en la función de alta; TBD)
 
 -- Eventos de prueba (métricas)
 create table try_on_events (
@@ -118,9 +137,13 @@ create table try_on_events (
 );
 ```
 
-Esto es el esquema tal como está en el plan. Los cambios propuestos se discuten en `07-decisiones.md` y no están aplicados:
+Es el esquema del plan con `models` separado de `frames` (ADR-037, 2026-12-14). Todavía no hay ninguna migración. Cambios propuestos sin decidir (detalle en `10-plan-produccion.md` §3.7):
 
 - `check` constraints sobre `status`, `kind`, `model_status` y `event`.
+- `try_on_events.session_id` aleatorio por apertura del modal (contar pruebas y usuarios únicos) y el evento `error`.
+- Vencimiento del `trial`, alto de lente y ancho total en `models`, identificador del producto en la tienda en `frames`.
+- Índices en `tenants.owner_user_id`, `frames.tenant_id` y `try_on_events (tenant_id, created_at)`.
+- Cupo de digitalizaciones por plan (ADR-037): `TBD` si va en `tenants` o en una tabla de planes, junto con los precios.
 
 ### Políticas RLS
 
@@ -134,6 +157,7 @@ Borrador en SQL. **Cómo se identifica al operador está `TBD` (P-08).** Hasta r
 
 ```sql
 alter table tenants enable row level security;
+alter table models enable row level security;
 alter table frames enable row level security;
 alter table try_on_events enable row level security;
 
@@ -147,6 +171,14 @@ $$;
 create policy tenants_owner_select on tenants for select
   using (owner_user_id = auth.uid() or is_operator());
 create policy tenants_operator_all on tenants for all
+  using (is_operator()) with check (is_operator());
+
+-- models: la óptica lee los compartidos listos y sus privados; solo el operador escribe (ADR-037)
+create policy models_select on models for select
+  using (is_operator()
+         or (visibility = 'shared' and model_status = 'ready')
+         or owner_tenant_id in (select id from tenants where owner_user_id = auth.uid()));
+create policy models_operator_write on models for all
   using (is_operator()) with check (is_operator());
 
 -- frames: la óptica lee los suyos; solo el operador escribe (Fase 4: se abre insert a la óptica)
@@ -168,7 +200,7 @@ Una función `security definer` (propuesta), sin acceso directo de `anon` a las 
 
 ```sql
 -- propuesta: el Worker llama get_catalog(api_key) y valida el Origin contra allowed_domains
--- devuelve: allowed_domains + marcos ready de un tenant trial/active; vacío si no aplica
+-- devuelve: allowed_domains + los frames del tenant cuyo modelo está ready (join con models), si es trial/active; vacío si no aplica
 ```
 
 `TBD` (P-04): con qué credencial llama el Worker a Supabase (service role guardada como secreto del Worker, o rol `anon` que solo puede ejecutar la función).
@@ -177,7 +209,7 @@ Una función `security definer` (propuesta), sin acceso directo de `anon` a las 
 
 | Método y ruta | Estado | Qué hace |
 |---|---|---|
-| `GET /v1/catalog?key=<api_key>` | Definido en el plan | Valida que la clave exista, que `Origin` esté en `allowed_domains` y que `status` sea `trial` o `active`. Devuelve `{ frames: [{ id, name, kind, eye_size_mm, bridge_mm, temple_mm, glb_url, thumbnail_url }] }`. Con clave inválida, dominio no permitido o tenant suspendido devuelve `{ frames: [] }`. Respuesta cacheada; el TTL es `TBD`. |
+| `GET /v1/catalog?key=<api_key>` | Definido en el plan | Valida que la clave exista, que `Origin` esté en `allowed_domains` y que `status` sea `trial` o `active`. Devuelve `{ frames: [{ id, name, kind, eye_size_mm, bridge_mm, temple_mm, glb_url, thumbnail_url, product_url, ai_generated }] }` (los datos del 3D salen de `models`, ADR-037). Con clave inválida, dominio no permitido o tenant suspendido devuelve `{ frames: [] }`. Respuesta cacheada; el TTL es `TBD`. |
 | `POST /v1/events` | **Pendiente (P-04)** | Recibe `{ key, frame_id, event }` y lo inserta en `try_on_events`. El plan prevé la tabla, pero no dice cómo escribe en ella un widget anónimo. |
 | Subida de fotos del formulario a R2 | **Pendiente (P-10)** | El plan dice que el formulario "guarda en R2", pero no dice por dónde pasa la subida. |
 
@@ -194,7 +226,7 @@ CORS: el Worker responde `Access-Control-Allow-Origin` con el origen validado, n
 
 ### Paso a paso
 
-1. La óptica carga el formulario (nombre, tipo, 3 medidas, 4 fotos). Las fotos van a R2 y se crea el `frame` en `pending`.
+1. La óptica carga el formulario (nombre, tipo, marca, código de modelo y de color, medidas, fotos, y si acepta compartirlo). **Si el anteojo ya está en la biblioteca compartida** (misma marca, modelo, color y calibre), se crea el `frame` apuntando a ese modelo y termina acá: gratis y al instante (ADR-037). Si no, las fotos van a R2 y se crea el `model` en `pending` (compartido o privado) y el `frame` que lo usa.
 2. Generación 3D: Hunyuan3D multi-vista en Colab o Kaggle, a mano (o Tripo/Hunyuan por API, P-02).
 3. Post-proceso con un script de Blender headless, local:
    1. Importar la geometría generada por la IA.

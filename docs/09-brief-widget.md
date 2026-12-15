@@ -1,6 +1,6 @@
 # 09 — Brief de diseño del widget (para Claude Design)
 
-Este documento se pega tal cual en Claude Design (ADR-030). Describe qué hay que diseñar, para quién y con qué restricciones. El resultado se implementa después en `widget/src/ui/` (estilos en Shadow DOM).
+Este documento se pegó tal cual en Claude Design (ADR-030). Describe qué hay que diseñar, para quién y con qué restricciones. El resultado está en `design/` (copia del 2026-10-21) y se implementa en `widget/src/ui/` (estilos en Shadow DOM). Las reglas que salieron de la revisión del diseño (Sesión 5) están en la sección 6 y mandan sobre lo anterior.
 
 ---
 
@@ -64,7 +64,7 @@ Cada una en **escritorio y celular**.
 ### 3.7 Errores y casos borde
 - **Permiso de cámara denegado:** "Para probarte los anteojos necesitamos permiso para usar la cámara. Habilitalo en el navegador y tocá Reintentar." Botones: Reintentar y, más adelante, "Ver en 3D".
 - **Sin cámara en el dispositivo:** "No encontramos una cámara en este dispositivo." Ofrece "Ver en 3D".
-- **Sitio sin conexión segura:** "El probador necesita una conexión segura (https)."
+- **Sitio sin conexión segura:** ~~"El probador necesita una conexión segura (https)."~~ Reemplazado: se abre solo "Ver en 3D" y el aviso va a la consola (sección 6).
 - **No se detecta la cara:** pista breve sobre el visor ("Acercate y mirá a la cámara con buena luz").
 - **No cargó un modelo:** "No pudimos cargar este marco." El resto del catálogo sigue funcionando.
 - **Error general:** "No pudimos iniciar el probador. Revisá tu conexión y tocá Reintentar."
@@ -85,3 +85,15 @@ El widget va a sumar funciones (ver el backlog de `docs/05-roadmap.md`). No se d
 - **Barra de acciones de 2 a 6 botones.** Hoy son "Medir DP" y "Foto". A futuro: "Talle", "Tinte de lentes", "Compartir" y "Agregar al carrito", este último en el color de la óptica (ADR-031). Hace falta una solución para el celular cuando no entran todas, por ejemplo un menú "más".
 - **La tarjeta de resultado de la DP es un componente reutilizable** para otras mediciones (por ejemplo, "Talle: te queda justo"), siempre con el mismo aviso de estimación (ADR-010): "Es una estimación hecha con la cámara. No reemplaza la medición de tu óptico."
 - **Una segunda fila de opciones debajo del selector de marcos**, para colores del marco o tintes de lente. Hoy queda vacía, pero el espacio tiene que estar previsto, tanto en escritorio como en celular.
+
+## 6. Reglas de producto (revisión del diseño, 2026-10-21)
+
+Salieron de la revisión en Claude Design (bitácora, Sesión 5) y ya están aplicadas en `design/`.
+
+- **Sin https se abre solo "Ver en 3D".** Si la página no es segura, la cámara no está disponible: el modal abre directo en el visor 3D, **sin la pestaña "Probátelos"** y sin mostrar ningún error al cliente. El aviso técnico ("el probador necesita https") va **solo a la consola**, para quien instala el widget. Reemplaza el mensaje de error de la sección 3.7.
+- **Leyenda de IA (P-16).** Los marcos cuyo modelo 3D se generó con IA llevan, debajo del nombre en el visor, la leyenda **"Modelo 3D generado con IA a partir de fotos"**. Los demás no llevan nada. Vale en el probador y en "Ver en 3D".
+- **Link "Ver producto" (ADR-034).** Junto al nombre del marco, sobre el visor, va un botón **"Ver producto"** con ícono de enlace externo, que abre la ficha del marco en la misma pestaña. No aparece si el marco elegido es el de la ficha donde está el widget ni si el marco no tiene ficha cargada (`product_url`). No ocupa lugar en la barra de acciones.
+- **Filtros Todos / Sol / Receta.** Encima del selector de marcos, filtran por `kind` (`sun` → Sol, `reading` → Receta). **Todos** es el activo por defecto y el activo se marca con el acento. Los filtros **solo aparecen si el catálogo tiene de los dos tipos**; si es todo de sol o todo de receta, no se muestran.
+- **Ayuda de permiso denegado.** El error de permiso suma un desplegable "¿Cómo lo habilito?" con los pasos según la plataforma (iPhone con Safari, Android con Chrome, escritorio). Al desplegarlo no tiene que aparecer una barra de scroll interna en el modal.
+- **Foto con vista previa.** Después del destello aparece una vista previa chica con **"Descargar"** (en iOS la descarga automática no siempre funciona). Queda lugar para "Compartir".
+- **Selector de marcos.** El marco elegido se desplaza solo a la vista dentro del selector (en celular quedaba cortado contra el borde).

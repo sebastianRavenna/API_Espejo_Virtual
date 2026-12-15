@@ -24,7 +24,7 @@ Esta carpeta es la raíz del repo: https://github.com/sebastianRavenna/API_Espej
 
 ## Setup local
 
-- **Stack del widget (ADR-028):** TypeScript + Vite, sin React. three.js 0.113.2 (la versión del repo original, para no cambiar el aspecto en la migración; actualizarla es P-17). 16 paquetes en total, versiones exactas en `widget/package-lock.json`, que se commitea.
+- **Stack del widget (ADR-028):** TypeScript + Vite, sin React. three.js 0.187.0 desde el 2026-12-14 (ADR-038; antes 0.113.2, la del repo original), con sus tipos en `@types/three` 0.187.0 (solo desarrollo). Versiones exactas en `widget/package-lock.json`, que se commitea.
 - **Requisitos:** Node 22 (`widget/.node-version`; Vite 6 pide ≥ 20.19). npm 11. Para el certificado, el `openssl` que viene con Git para Windows. Blender: versión `TBD` (para `blender/`, más adelante).
 - **Primera vez:** `cd widget`, `npm install` (unos segundos) y `npm run cert`, que crea un certificado autofirmado en `widget/.cert/` (fuera del repo) para localhost y las IP de la red local. Si cambia la IP de la PC, se vuelve a correr `npm run cert`.
 - **HTTPS local es obligatorio:** sin HTTPS no hay cámara. `localhost` cuenta como contexto seguro en el escritorio, pero desde el celular por la LAN hace falta HTTPS de verdad (ADR-024).
@@ -46,6 +46,8 @@ Esta carpeta es la raíz del repo: https://github.com/sebastianRavenna/API_Espej
 ### Probar sin cámara (Claude Code)
 
 El panel de navegador de Claude Code no acepta certificados autofirmados ni da cámara. Por eso `.claude/launch.json` tiene dos configuraciones por HTTP: `widget-http` (dev, puerto 3001) y `widget-plain` (build + HTML pelada, puerto 4174), que se levantan con `NO_HTTPS=1`. Para ejercitar el motor sin cara, se reemplaza `getUserMedia` por un canvas desde la consola: así se verifica que arranque la escena, cargue MediaPipe y los GLB, pero no el seguimiento de la cara.
+
+**Capturas de control (`/dev/render-check.html`, ADR-038).** Con el dev server corriendo, esa página dibuja los seis marcos con una pose fija, sin cámara ni MediaPipe, sobre una cara dibujada, con la misma escena, luces, entorno y materiales que el motor, y los arma en una sola imagen: de frente y girados. Dos corridas del mismo código dan la misma imagen, así que sirve de antes/después para cualquier cambio del motor (B1–B3). Parámetros: `?scale=<px por mm>` (por defecto 3), `?yaw=<grados>` (por defecto 35), `?env=synthetic` (sin panorama), `?frames=<id,id>`. El título de la página pasa a `done` cuando termina. Para guardarla como PNG: `node scripts/render-check.mjs <salida.png> ["query"] [alto]` (Edge o Chrome sin interfaz, render por software, así da los mismos píxeles en cualquier máquina; `CHROME_PATH` elige el navegador). Limitación: el fondo es un canvas, no un `<video>`, así que el camino de la textura de la cámara se prueba aparte con la cámara simulada. Las capturas de P-17 están en `models-dev/captures-p17/` (fuera del repo).
 
 ## Comandos
 
@@ -73,7 +75,8 @@ widget/
 ├── src/ui/styles.css     # estilos encapsulados en el Shadow DOM
 ├── src/engine/           # motor: engine.ts (clase con start/stop), frames.ts (catálogo y GLB),
 │                         #   scene.ts, occluder.ts, mediapipe.ts, helpers.ts, constants.ts (CFG)
-├── scripts/              # make-cert.mjs (HTTPS), copy-test-page.mjs (HTML pelada)
+├── scripts/              # make-cert.mjs (HTTPS), copy-test-page.mjs (HTML pelada), render-check.mjs (PNG de dev/render-check.html)
+├── dev/                  # render-check.html: capturas de control del motor (solo desarrollo, ADR-038)
 ├── public/models-dev/    # GLB de prueba (fuera del repo, ADR-026)
 └── vite.config.ts        # build en modo librería: un solo dist/widget.js (IIFE)
 ```
@@ -111,9 +114,10 @@ widget/
 
 ## Build y publicación de `widget.js`
 
-- Vite empaqueta todo en **un solo `widget.js`** (modo librería, formato IIFE): hoy pesa 656 KB (169 KB comprimido), casi todo three.js. Actualizar three (P-17) e importar solo lo que se usa debería achicarlo.
+- Vite empaqueta todo en **un solo `widget.js`** (modo librería, formato IIFE): pesa 695,61 KB (179,64 KB comprimido) con three 0.187, casi todo three.js (el renderer y sus shaders). Actualizar three (ADR-038) no lo achicó; la carga en la ficha se reduce con un cargador liviano (A3 de `10-plan-produccion.md`).
 - El script se ubica a sí mismo, inserta un botón **"Probátelos"** justo después de su `<script>` (o dentro de `data-target`) y abre el probador en un **modal** (ADR-029). Todo vive en un **Shadow DOM** (`<espejo-virtual>`).
-- Atributos del `<script>`: `data-key` (clave del tenant; todavía sin uso), `data-label` (texto del botón), `data-target` (selector donde montarlo) y `data-models` (URL base de los GLB; por defecto, `models-dev/` al lado de `widget.js`).
+- Atributos del `<script>`: `data-key` (clave del tenant; todavía sin uso), `data-label` (texto del botón), `data-target` (selector donde montarlo), `data-models` (URL base de los GLB; por defecto, `models-dev/` al lado de `widget.js`), `data-color` (color de marca de la óptica, hex; ADR-031) y `data-frame` (id del marco de esa ficha: abre elegido y sin "Ver producto"; ADR-034). En desarrollo, `?color=f5c518` prueba otro acento.
+- UI (`widget/src/ui/`, ADR-035): `widget.ts` (estados y eventos), `styles.css` (escritorio y celular, `max-width: 640px`), `accent.ts` (variables del acento), `icons.ts` y `catalog.ts` (leyenda de IA y `product_url` por marco hasta que exista `/v1/catalog`). La referencia visual es `design/` (copia de Claude Design).
 - En la URL de la página: `?debug=1` muestra el diagnóstico de la regla del iris y la verificación con tarjeta (y deja el motor en `window.__espejoEngine`); `?pitch=<grados>` ajusta la inclinación de las patillas; `?fade=<inicio>,<fin>` (mm) el desvanecido de las patillas; `?light=<n>` la intensidad del entorno reflejado sobre el marco (por defecto 1); `?reflect=<sol>,<lectura>` la intensidad del reflejo en las lentes según el tipo de marco (por defecto 1 y 0,35, ADR-033).
 - **Lentes:** los materiales llamados `lens` (o los de `lensMaterials` en `FRAMES`) se reemplazan por vidrio con Fresnel (`createLensMaterial` en `frames.ts`).
 - MediaPipe necesita su modelo `.task` y sus archivos WASM. `TBD`: ¿se sirven desde nuestro CDN o desde el de Google? Afecta la privacidad percibida y el costo de egreso.
@@ -178,7 +182,7 @@ Los otros dos GLB de referencia:
 | Unidades | decímetros: × 100 (frente 140,6 mm, patilla 133 mm, coherente) | **incoherentes**: el frente mide 18,5 unidades y la patilla 14,6. Ninguna unidad da medidas reales. Se escaló para que el frente mida 140 mm (× 7,56) y las patillas quedan cortas (~110 mm) |
 | Ejes | ya mira a +Z, Y arriba | ya mira a +Z, Y arriba |
 | Origen | casi en el frente; el puente está en `[0, 0.121, 0.070]` | el modelo viene a la altura de una cabeza (Y ≈ 184); puente en `[0, 184.45, 16.18]` |
-| Lentes | malla y material aparte (`Frame.1`, transparente) | malla aparte, con `KHR_materials_transmission`, que three 0.113 no soporta: se ven como transparencia común |
+| Lentes | malla y material aparte (`Frame.1`, transparente) | malla aparte, con `KHR_materials_transmission`, que three 0.113 no soportaba; con 0.187 el widget la apaga para no sumar una pasada de render (ADR-038): se ven como transparencia común |
 | Peso | **5 MB, 68.000 vértices**: el más pesado por lejos (P-07) | 1,6 MB, 7.600 vértices, 4 texturas PNG |
 
 Conclusión para el script: no se puede asumir ni unidades, ni ejes, ni origen. Hay que detectar el frente (el lado con más vértices y la barra del puente en el centro) y el ancho, y escalar con las medidas de la patilla, no con las unidades del archivo.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /**
  * GLB glasses models used by the spike.
@@ -132,6 +132,12 @@ function withTempleFade(source: THREE.Material, toFrame: THREE.Matrix4, fade: Te
     if ('envMapIntensity' in material) {
         (material as THREE.MeshStandardMaterial).envMapIntensity = envIntensity;
     }
+    // three reads KHR_materials_transmission (0.113 ignored it): a transmissive
+    // material renders the scene a second time, every frame, to refract it. Drawn
+    // as plain alpha blending, as before, so no model adds that pass (see createLensMaterial)
+    if ((material as THREE.MeshPhysicalMaterial).transmission > 0) {
+        (material as THREE.MeshPhysicalMaterial).transmission = 0;
+    }
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uToFrame = { value: toFrame };
         shader.uniforms.uFadeStart = { value: -fade.startMm };
@@ -155,14 +161,16 @@ function isLens(material: THREE.Material, spec: FrameSpec): boolean {
 }
 
 /**
- * Glass for the lenses (ADR-015: flat lens surfaces), with Fresnel reflections.
+ * Glass for the lenses (ADR-015, ADR-033), with Fresnel reflections.
  *
- * three 0.113's MeshPhysicalMaterial already behaves like glass through its
- * `transparency`: the body is see-through, but the alpha rises with the
- * reflected light, and that reflection follows Schlick's Fresnel (about 4 %
- * looking straight at it, close to 100 % at grazing angles and towards the
- * edges as the head turns). On top of that, `strength` scales the reflection by
- * frame kind: clear on sunglasses, subtle on reading glasses so the eyes show.
+ * The body is see-through, but the alpha rises with the reflected light, and
+ * that reflection follows Schlick's Fresnel (about 4 % looking straight at it,
+ * close to 100 % at grazing angles and towards the edges as the head turns).
+ * This is three 0.113's MeshPhysicalMaterial `transparency`, removed in r125;
+ * its replacement, `transmission`, refracts a second render of the scene, which
+ * costs a pass per frame and keeps the alpha at 1, so the formula is kept here.
+ * On top of that, `strength` scales the reflection by frame kind: clear on
+ * sunglasses, subtle on reading glasses so the eyes show.
  */
 function createLensMaterial(source: THREE.Material, kind: FrameSpec['kind'], strength: number): THREE.Material {
     const tint = (source as THREE.MeshStandardMaterial).color?.clone() ?? new THREE.Color(1, 1, 1);
@@ -176,16 +184,22 @@ function createLensMaterial(source: THREE.Material, kind: FrameSpec['kind'], str
         side: THREE.DoubleSide
     });
     // How see-through the body is: clear reading lenses vs dark sun lenses
-    // (`transparency` exists in 0.113 but is missing from its type definitions)
-    (glass as THREE.MeshPhysicalMaterial & { transparency: number }).transparency = kind === 'sun' ? 0.15 : 0.94;
+    const seeThrough = kind === 'sun' ? 0.15 : 0.94;
     glass.onBeforeCompile = (shader) => {
         shader.uniforms.uLensReflect = { value: strength };
-        shader.fragmentShader = 'uniform float uLensReflect;\n' + shader.fragmentShader.replace(
-            '#include <lights_fragment_end>',
-            `#include <lights_fragment_end>
+        shader.uniforms.uLensSeeThrough = { value: seeThrough };
+        shader.fragmentShader = 'uniform float uLensReflect;\nuniform float uLensSeeThrough;\n' + shader.fragmentShader
+            .replace(
+                '#include <lights_fragment_end>',
+                `#include <lights_fragment_end>
     reflectedLight.indirectSpecular *= uLensReflect;
     reflectedLight.directSpecular *= uLensReflect;`
-        );
+            )
+            .replace(
+                '#include <opaque_fragment>',
+                `diffuseColor.a *= saturate(1.0 - uLensSeeThrough + dot(totalSpecular, vec3(0.2126, 0.7152, 0.0722)));
+    #include <opaque_fragment>`
+            );
     };
     return glass;
 }

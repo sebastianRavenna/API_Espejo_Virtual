@@ -74,6 +74,11 @@ export const CFG = {
     environment: { file: 'env/lebombo_1k.hdr', yawTurns: 0.5 },
     // How much the surroundings reflect on the frames (override: ?light=)
     envIntensity: 1,
+    // ACES tone mapping exposure for the 3D model (the camera image is not tone mapped).
+    // 1.1 with three 0.113; since r124 three's ACES curve is darker in the midtones
+    // (0.1 linear went from 106 to 93 out of 255), and 1.34 gives back the 0.113
+    // curve within one level, so frames and reflections look as they did (P-17)
+    toneMappingExposure: 1.34,
     // Fallback while the panorama loads or if it fails: synthetic room with the
     // screen in front. 2.5 was barely visible, 6 turned the rose-gold metal white
     screenLight: 4,

@@ -4,6 +4,81 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-12-14 — Sesión 8: three.js 0.113 → 0.187 (P-17, etapa 1 del plan)
+
+**Qué se hizo**
+- Sesión abierta desde la Sesión 7 para el primer paso de la etapa 1 de `10-plan-produccion.md`. Sebastian aprobó la actualización (avisado el costo de 2 a 4 días, sin gastos) y la dependencia nueva `@types/three` (solo desarrollo), y eligió capturas con pose fija, sin cara ni fotos bajadas.
+- Rama `engine/p17-three-update`, desde `docs/sesion-7-plan-produccion` (`78f5024`).
+- **Capturas de control:** `widget/dev/render-check.html` dibuja los seis marcos de frente y girados 35° con la escena, luces, entorno y materiales del motor, sin cámara ni MediaPipe. Se capturan con Edge o Chrome sin interfaz: `widget/scripts/render-check.mjs` (Node, protocolo de DevTools, sin dependencias). Dos corridas dan la misma imagen exacta. Referencias con 0.113: panorama, entorno sintético y acercamiento a 6 px/mm.
+- **Actualización a three 0.187.0 (ADR-038):** `colorSpace`/`outputColorSpace`; colores de luces y sala sintética en lineal; `physicallyCorrectLights` eliminado (es el único modo); `HDRLoader` en vez de `RGBELoader` (deprecado), con `rollEquirect` para medias precisiones; rutas `three/addons/`; la fórmula de `transparency` reproducida en el shader de las lentes; transmisión de los GLB apagada.
+- **Comparación:** con los cambios de API solos, el "Sol" y las lentes de sol salían ~5 % más oscuros. Causa: la curva ACES de three cambió en la r124. Exposición 1,1 → 1,34 (`CFG.toneMappingExposure`, ajustada con las dos curvas). Después, "Metal" se veía más ámbar porque la r187 lee su `KHR_materials_transmission`: se apaga. Resultado: diferencia media de 0,2 a 1,4 niveles sobre 255 por recuadro (máx. 3,1 en el "Sol" de cerca y girado). Capturas en `models-dev/captures-p17/` (`before-*`, `after-*` y `compare-*`).
+- **Bug que las capturas no mostraban:** con el widget real y la cámara simulada, el fondo salía negro (`GL_INVALID_OPERATION` en `glCopySubTextureCHROMIUM`): Chrome no copia un `<video>` a una textura SRGB8. Se pasó a `VideoTexture`. Verificado: el canvas tiene los mismos valores de color que el video, cargan MediaPipe, el panorama y los seis marcos, cerrar y reabrir el modal anda, sin errores.
+- `npm run typecheck` y `npm run build` limpios. `widget.js`: 695,61 KB (179,64 KB comprimido), antes 696,08 (180,33): no se achicó.
+
+**Pendiente**
+- Prueba con cámara real de Sebastian (`npm run dev`, PC y celular; mejor con `?debug=1`). Qué mirar, comparando con lo que recuerda de antes:
+  1. **Imagen de la cámara:** con los mismos colores que antes, ni pálida ni más oscura. Es lo que más cambió por dentro (`VideoTexture`); en Safari iOS, que no quede negra.
+  2. **Brillo de los marcos:** el "Sol" de Sketchfab (blanco) y el rosado de "IA · Metal", ni más apagados ni más quemados (exposición 1,34).
+  3. **Lentes de lectura** ("Acetato", "IA · Acetato", "IA · Metal"): los ojos se ven limpios; el reflejo es sutil y aparece hacia los bordes al girar.
+  4. **Lentes de sol** ("IA · Sol"): el ventanal del panorama se ve en la lente y se desplaza al girar la cabeza.
+  5. **"Metal" de Sketchfab:** lentes ámbar translúcidas, se ven los ojos.
+  6. **Patillas:** siguen desvaneciéndose hacia atrás y la del fondo se esconde al girar.
+  7. **Fluidez en el celular:** igual que antes (sin tirones nuevos al mover la cabeza).
+  8. **Abrir y cerrar el modal** varias veces seguidas y cambiar de marco: la cámara vuelve siempre.
+  9. **Foto:** sale con los mismos colores que la pantalla.
+- `npm audit` marca una vulnerabilidad moderada de Vite 6.4.4 (`server.fs.deny`), solo del dev server y anterior a esta sesión; se arregla con 6.4.6 (fuera de alcance).
+- Commit `c38a5c2` en la rama `engine/p17-three-update`, subida a GitHub (sin unir a `main`).
+
+---
+
+## 2026-12-14 — Sesión 7: revisión integral y plan de salida a producción (sin código)
+
+**Qué se hizo**
+- Sebastian pidió revisar todo lo hecho, comparar con Fittingbox, PDMeasure y Auglio, y planificar la salida a producción "intentando ser la mejor aplicación del mercado"; además, cómo bajar el error de la DP y cómo armar un banco de marcos 3D.
+- Lectura completa de `docs/` y de todo el código de `widget/src/` y `blender/`. Build verificado: compila limpio, 696 KB.
+- Tres investigaciones web en paralelo (competencia, precisión de DP, fuentes de modelos 3D), con fuentes citadas.
+- Resultado: **`docs/10-plan-produccion.md`** (resumen, estado real, hallazgos de código con archivo y línea, competencia, plan de DP, banco 3D, plan en siete etapas y decisiones pendientes).
+- Sebastian preguntó si la base de datos estaba bien: **no existe**. Verificado en el repo y en Supabase (tres proyectos, ninguno de Espejo Virtual). Se revisó el borrador de esquema (§3.7).
+
+**Hallazgos principales**
+- Código: 10 bloqueantes de producción y 7 de realismo. Los más serios: MediaPipe desde un CDN ajeno sin respaldo, `widget.js` monolítico, cámara ortográfica, la nariz no ocluye, sin sombras.
+- Bug: si el GLB no carga, la DP dice "No vemos tu cara" (`engine.ts:381-474`).
+- Los seis marcos actuales no sirven para el video: tres son CC-BY (crédito obligatorio) y tres salen de fotos de marcas, de uso interno.
+- Competencia: Bisell (Tiendanube, Argentina) no estaba en el análisis. No existe un producto relevante llamado "PDMeasure". Nadie publica validación de su DP.
+- DP: el iris como regla tiene un piso de ~2 mm de error medio. La corrección de convergencia implementada es correcta. Errores propios: promedio con el diámetro vertical, distancias en 3D con la profundidad de MediaPipe, iris mínimo de 20 px, contorno posiblemente ~6 % grande (dato informal).
+- Banco 3D: no hay base licenciable ni CAD de fabricantes; los marketplaces pagos prohíben el uso web. Se construye: generador paramétrico propio (el prototipo ya extrae el contorno de la lente) más IA para acetato.
+
+Pendientes nuevos: P-20 (posicionamiento, choca con ADR-014), P-21 (modelos reutilizables, choca con ADR-012 y toca una regla innegociable), P-22 (tests), P-23 (MediaPipe propio), P-24 (ANMAT). No se tocó código.
+
+**Decisiones de Sebastian (mismo día)**
+- **ADR-036:** se revierte ADR-014. El producto apunta a ser el mejor probador para la óptica chica y mediana de la región, en cinco frentes. Se le recordó el texto de ADR-014 antes de registrarla y se avisó el costo: el piloto se aleja 8 a 10 semanas de trabajo. Cierra P-20.
+- **P-21, propuesta de Sebastian (en discusión):** si la óptica deja reutilizar el modelo en otras ópticas, la digitalización es gratis; si no, paga por anteojo; compartir solo vale para anteojos de marca. Claude: es coherente (es el esquema de Fittingbox), pero contradice ADR-002 y la regla "la generación 3D se traslada a la óptica", así que propone un cupo de digitalizaciones gratis por plan; además, "privado" en un anteojo de marca solo significa "no reutilizamos tu archivo", y los diseños propios de una óptica serían siempre privados y pagos. Sebastian aceptó el cupo → **ADR-037** (cierra P-21 y P-19). Modifica ADR-002, ADR-008 y ADR-012 y dos reglas innegociables de `CLAUDE.md` §6 (generación 3D y propiedad de los registros), avisado antes. El esquema de `02-arquitectura.md` suma `models` (compartido o privado, con índice único por marca + modelo + color + calibre) y `frames` pasa a apuntar a un modelo. Cupos y precios `TBD` hasta el piloto.
+- **DP:** Sebastian no sabe cuándo irá al oftalmólogo. Se le aclaró que no hace falta: cualquier óptica la mide en un minuto con pupilómetro, y puede figurar en la orden de trabajo de sus anteojos. Claude ofreció probar la hipótesis del contorno de iris con retratos CC0 de alta resolución; espera OK para bajarlos.
+
+**Pendiente**
+- Sebastian: DP en una óptica; OK para los retratos CC0; la prueba con cámara de la UI nueva sigue pendiente desde octubre.
+- Commit `78f5024` (rama `docs/sesion-7-plan-produccion`).
+
+---
+
+## 2026-10-21 — Sesión 6: implementación del diseño del widget
+
+**Qué se hizo**
+- Commit de la Sesión 5 y ADR-034 (`063b5bd`).
+- **Diseño importado** desde Claude Design a `design/` (`57c20e0`): `Widget - Pantallas.dc.html`, `support.js` y los componentes que importa (Probador, Visor, Botón, Ícono, Tarjeta de medición), sin las etiquetas que inyecta el editor. El MCP `claude_design` no estaba en la sesión: se leyó con la API del proyecto desde el Chrome de Sebastian.
+- **Brief:** `09-brief-widget.md` suma la sección 6 con las reglas de la revisión (sin https → solo "Ver en 3D"; leyenda de IA; "Ver producto"; filtros por `kind`; ayuda de permiso; vista previa de foto; selector que se desplaza solo).
+- **UI implementada (ADR-035)** en `widget/src/ui/`: `widget.ts`, `styles.css`, `accent.ts`, `icons.ts`, `catalog.ts`. El `<script>` suma `data-color` (ADR-031) y `data-frame`.
+- **Motor (con OK de Sebastian):** getter `faceVisible` y `selectFrame()` que rechaza si el GLB no carga, para los avisos de cara no detectada y de marco que no cargó.
+- Verificado en el navegador, sin cámara (el panel la bloquea): permiso denegado con "¿Cómo lo habilito?" sin scroll interno; "Ver en 3D"; filtros; leyenda y "Ver producto"; selector que se desplaza al marco elegido; sin https por IP de la LAN (abre en 3D, aviso en consola); acento amarillo con texto negro; marco que no carga (GLB forzado a fallar); celular a 375 px; build y HTML pelada sin errores propios. Se corrigieron en el camino el centrado vertical de los filtros y el ancho del cartel del marco en celular.
+- `widget.js`: 696 KB (180 KB comprimido).
+
+**Pendiente**
+- Prueba con cámara de Sebastian en PC y celular (lista en el cierre de la sesión).
+- P-19: de dónde sale la leyenda de IA en producción.
+- Nombre comercial para "Probador por …" (P-03).
+
+---
+
 ## 2026-10-21 — Reflejos de entorno en las lentes (sesión paralela a la 5)
 
 **Qué se hizo**
@@ -16,6 +91,24 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 **Pendiente**
 - Prueba con cámara real de Sebastian (sol y lectura, girando la cabeza).
 - Pasar la curva de las lentes al script de Blender definitivo.
+
+---
+
+## 2026-10-21 — Sesión 5: revisión del diseño del widget en Claude Design (sin código)
+
+**Qué se hizo**
+- Revisión completa de "Widget - Pantallas" en Claude Design: tokens, botón, componentes, cargando, probador, crecimiento, Ver en 3D, DP, foto y errores. Cumple el brief; el acento automático resuelve el amarillo (ADR-031).
+- Ajustes pedidos a Claude Design: (1) sin https abre directo en "Ver en 3D" y el aviso técnico va solo a la consola; (2) espacio para la leyenda "Modelo 3D generado con IA" (P-16); (3) ayuda "¿Cómo lo habilito?" en permiso denegado, para iPhone y Android; (4) vista previa de la foto con "Descargar" en vez de "Foto guardada" (en iOS no siempre se guarda sola); (5) filtros "Sol" / "Receta" en el selector; (6) detalles menores.
+- **ADR-034:** link a la ficha del producto desde el probador (`frames.product_url`). Texto pendiente; Sebastian descartó "Ver este marco" porque en sol el producto es el anteojo completo.
+
+**Segunda revisión (mismo día):** Claude Design aplicó los siete ajustes y el link "Ver producto" (texto elegido por Sebastian; ADR-034 cerrado). Quedan detalles menores:
+- Los filtros "Sol" / "Receta" no muestran cuál está activo ni tienen "Todos"; hoy no se sabe si el catálogo está filtrado.
+- En celular, la vista previa de la foto tapa la parte baja del óvalo de la cara (es transitoria; aceptable).
+- En escritorio, al desplegar "¿Cómo lo habilito?" aparece una barra de scroll interna en el modal.
+- Al implementar: el marco elegido tiene que desplazarse a la vista en el selector (en celular quedaba cortado contra el borde).
+
+**Pendiente**
+- Corregir los filtros en Claude Design, exportar el diseño al repo (`design/`) y pasar a `09-brief-widget.md` las reglas de producto que surgieron: sin https → solo "Ver en 3D"; leyenda de IA (P-16); link "Ver producto" (ADR-034); filtros por `kind`.
 
 ---
 
