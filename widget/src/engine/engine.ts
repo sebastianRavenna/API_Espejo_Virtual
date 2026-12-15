@@ -27,6 +27,7 @@ export interface DebugInfo {
     videoSize: string;
     videoWidth: number;
     pupilPx: number;
+    pupilDropMm: number;
 }
 
 /** What the person is doing wrong while the PD is measured, or 'ok'. */
@@ -80,6 +81,9 @@ export class TryOnEngine {
     // Recent face size samples in mm (iris ruler); the median rejects blinks and outliers
     private readonly faceWidthMmSamples: number[] = [];
     private readonly faceHeightMmSamples: number[] = [];
+    // Pupils below the nose-bridge landmark (mm), to place each frame by its lenses (ADR-039)
+    private readonly pupilDropMmSamples: number[] = [];
+    private readonly pupilAboveLensCenterMm: number;
 
     private readonly sm = {
         ready: false,
@@ -89,8 +93,9 @@ export class TryOnEngine {
         prev: new THREE.Vector3()
     };
 
-    constructor(opts: { modelsBaseUrl: string; pitchDeg?: number; templeFade?: TempleFade; envIntensity?: number; lensReflect?: LensReflect }) {
+    constructor(opts: { modelsBaseUrl: string; pitchDeg?: number; templeFade?: TempleFade; envIntensity?: number; lensReflect?: LensReflect; fitMm?: number }) {
         this.modelsBaseUrl = opts.modelsBaseUrl;
+        this.pupilAboveLensCenterMm = opts.fitMm ?? CFG.pupilAboveLensCenterMm;
         this.envIntensity = opts.envIntensity ?? CFG.envIntensity;
         this.lensReflect = opts.lensReflect ?? CFG.lensReflect;
         this.templeFade = opts.templeFade ?? CFG.templeFade;
@@ -270,9 +275,25 @@ export class TryOnEngine {
             samples: this.faceWidthMmSamples.length,
             videoSize: `${video.videoWidth}×${video.videoHeight}`,
             videoWidth: video.videoWidth,
-            pupilPx: pts.length > IRIS.rightCenter ? dist(pts, IRIS.leftCenter, IRIS.rightCenter) : 0
+            pupilPx: pts.length > IRIS.rightCenter ? dist(pts, IRIS.leftCenter, IRIS.rightCenter) : 0,
+            pupilDropMm: median(this.pupilDropMmSamples, CFG.pupilDropMm)
         };
         return pxPerMm;
+    }
+
+    /**
+     * How far the pupils sit below the nose-bridge landmark, in mm: it changes
+     * from face to face, so it is measured like the face size, as a slow median
+     * of frontal frames. Falls back to an average without iris landmarks.
+     */
+    private measurePupilDrop(pts: Points, nose: THREE.Vector3, down: THREE.Vector3, pxPerMm: number): number {
+        if (pts.length > IRIS.rightCenter && eyeLineTilt(pts) < CFG.frontalMaxEyeZ) {
+            const pupils = toV(pts, IRIS.leftCenter).add(toV(pts, IRIS.rightCenter)).multiplyScalar(0.5);
+            pushSample(this.pupilDropMmSamples, pupils.sub(nose).dot(down) / pxPerMm);
+        }
+        const drop = median(this.pupilDropMmSamples, CFG.pupilDropMm);
+        if (this.debugInfo) this.debugInfo.pupilDropMm = drop;
+        return drop;
     }
 
     // ── Pupillary distance (estimate, ADR-010 / ADR-027) ─────────────────────
@@ -360,6 +381,7 @@ export class TryOnEngine {
         this.sm.ready = false;
         this.faceWidthMmSamples.length = 0;
         this.faceHeightMmSamples.length = 0;
+        this.pupilDropMmSamples.length = 0;
         this.debugInfo = null;
         this.faceSeen = false;
     }
@@ -413,10 +435,16 @@ export class TryOnEngine {
             targetQuat.multiply(FLIP_Z);
             targetQuat.multiply(this.pitchCorrection);
 
-            // ── Position (model origin = bridge, so anchor it on the nose bridge) ──
+            // ── Position (ADR-039) ──
+            // Depth and side from the nose bridge; height from the pupils, so the
+            // lenses' centre sits just below them whatever the model's bridge height.
+            // yAxis points down the face (model −Y after the Z flip).
+            const pupilDropMm = this.measurePupilDrop(pts, nose, yAxis, pxPerMm);
+            const lensCenterYMm: number = glasses.userData.lensCenterYMm ?? 0;
+            const bridgeDropMm = pupilDropMm + lensCenterYMm + this.pupilAboveLensCenterMm;
             const tGPos = nose.clone()
                 .addScaledVector(xAxis, CFG.bridgeSideMm * pxPerMm)
-                .addScaledVector(yAxis, CFG.bridgeDropMm * pxPerMm)
+                .addScaledVector(yAxis, bridgeDropMm * pxPerMm)
                 .addScaledVector(zAxis, CFG.bridgeGapMm * pxPerMm);
 
             // ── Scale (model is in mm, so one model unit = one real mm) ──

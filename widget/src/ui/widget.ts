@@ -72,6 +72,7 @@ export interface WidgetOptions {
     templeFade?: TempleFade;
     envIntensity?: number;
     lensReflect?: LensReflect;
+    fitMm?: number;
 }
 
 interface CardClick { x: number; y: number; cssToVideo: number; }
@@ -110,7 +111,7 @@ export class EspejoWidget {
 
     constructor(host: HTMLElement, opts: WidgetOptions) {
         this.opts = opts;
-        this.engine = new TryOnEngine({ modelsBaseUrl: opts.modelsBaseUrl, pitchDeg: opts.pitchDeg, templeFade: opts.templeFade, envIntensity: opts.envIntensity, lensReflect: opts.lensReflect });
+        this.engine = new TryOnEngine({ modelsBaseUrl: opts.modelsBaseUrl, pitchDeg: opts.pitchDeg, templeFade: opts.templeFade, envIntensity: opts.envIntensity, lensReflect: opts.lensReflect, fitMm: opts.fitMm });
         // Diagnostics: reach the engine from the browser console
         if (opts.debug) (window as unknown as { __espejoEngine: TryOnEngine }).__espejoEngine = this.engine;
 
@@ -631,6 +632,7 @@ export class EspejoWidget {
                 ? `cámara: ${d.videoSize}\niris: ${d.irisPx.toFixed(1)} px\n` +
                   `ancho de cara: ${d.faceWidthMm.toFixed(0)} mm (${d.faceWidthPx.toFixed(0)} px)\n` +
                   `alto superior: ${d.faceHeightMm.toFixed(0)} mm\nescala: ${d.pxPerMm.toFixed(2)} px/mm\n` +
+                  `pupilas bajo el entrecejo: ${d.pupilDropMm.toFixed(1)} mm  lentes: ${this.opts.fitMm ?? CFG.pupilAboveLensCenterMm} mm bajo las pupilas\n` +
                   `giro (|z| ojos): ${d.eyeTilt.toFixed(2)}  muestras: ${d.samples}  inclinación: ${this.opts.pitchDeg ?? CFG.pitchCorrectionDeg}°`
                 : 'sin cara';
             if (this.frozen) this.el.card.textContent = cardReport(this.cardClicks, d);
