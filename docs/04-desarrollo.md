@@ -47,7 +47,14 @@ Esta carpeta es la raíz del repo: https://github.com/sebastianRavenna/API_Espej
 
 El panel de navegador de Claude Code no acepta certificados autofirmados ni da cámara. Por eso `.claude/launch.json` tiene dos configuraciones por HTTP: `widget-http` (dev, puerto 3001) y `widget-plain` (build + HTML pelada, puerto 4174), que se levantan con `NO_HTTPS=1`. Para ejercitar el motor sin cara, se reemplaza `getUserMedia` por un canvas desde la consola: así se verifica que arranque la escena, cargue MediaPipe y los GLB, pero no el seguimiento de la cara.
 
-**Capturas de control (`/dev/render-check.html`, ADR-038).** Con el dev server corriendo, esa página dibuja los seis marcos con una pose fija, sin cámara ni MediaPipe, sobre una cara dibujada, con la misma escena, luces, entorno y materiales que el motor, y los arma en una sola imagen: de frente y girados. Dos corridas del mismo código dan la misma imagen, así que sirve de antes/después para cualquier cambio del motor (B1–B3). Parámetros: `?scale=<px por mm>` (por defecto 3), `?yaw=<grados>` (por defecto 35), `?env=synthetic` (sin panorama), `?frames=<id,id>`. El título de la página pasa a `done` cuando termina. Para guardarla como PNG: `node scripts/render-check.mjs <salida.png> ["query"] [alto]` (Edge o Chrome sin interfaz, render por software, así da los mismos píxeles en cualquier máquina; `CHROME_PATH` elige el navegador). Limitación: el fondo es un canvas, no un `<video>`, así que el camino de la textura de la cámara se prueba aparte con la cámara simulada. Las capturas de P-17 están en `models-dev/captures-p17/` (fuera del repo).
+**Capturas de control (`/dev/render-check.html`, ADR-038).** Con el dev server corriendo, esa página dibuja los seis marcos con una pose fija, sin cámara ni MediaPipe, sobre una cara dibujada, con la misma escena, luces, entorno y materiales que el motor, y los arma en una sola imagen: de frente y girados. Dos corridas del mismo código dan la misma imagen, así que sirve de antes/después para cualquier cambio del motor (B1–B3). Parámetros: `?scale=<px por mm>` (por defecto 3), `?yaw=<grados>` (por defecto 35), `?env=synthetic` (sin panorama), `?frames=<id,id>`. El título de la página pasa a `done` cuando termina. Para guardarla como PNG: `node scripts/render-check.mjs <salida.png> ["query"] [alto]` (Edge o Chrome sin interfaz, render por software, así da los mismos píxeles en cualquier máquina; `CHROME_PATH` elige el navegador). Limitación: el fondo es un canvas, no un `<video>`, así que el camino de la textura de la cámara se prueba aparte con la cámara simulada. Las capturas de P-17 están en `models-dev/captures-p17/` y las de B1 en `models-dev/captures-b1/` (fuera del repo). **Cada captura se corre dos veces:** a veces Edge sin interfaz devuelve una imagen con recuadros repetidos; vale la que se repite.
+
+**Cámara simulada con una cara real (`/dev/face-check.html`, ADR-040).** Se elige un video local (por ejemplo, una selfie girando la cabeza; una foto se convierte en un video corto con `ffmpeg -loop 1 -t 3 -i foto.jpg …`; el HEVC del celular se pasa a H.264, que el navegador lee). El archivo no sale del navegador. Con el video cargado:
+- **"Probátelos"** abre el widget real sobre ese video, porque la página reemplaza `getUserMedia` por el video.
+- **"Analizar"** recorre todos los cuadros y compara la pose de la matriz con la de tres landmarks, y las formas de medir las pupilas bajo el entrecejo.
+- **`window.__faceRender([segundos], 'id-del-marco')`**, desde la consola, arma una hoja con el motor real en esos momentos. Recorre todos los cuadros intermedios, porque un salto hace que MediaPipe pierda la cara. Sirve también con el panel del navegador oculto.
+
+Las fotos y los videos de caras nunca van al repo.
 
 ## Comandos
 
@@ -74,9 +81,10 @@ widget/
 ├── src/ui/widget.ts      # botón + modal en Shadow DOM, DP, foto, grabación, diagnóstico (?debug=1)
 ├── src/ui/styles.css     # estilos encapsulados en el Shadow DOM
 ├── src/engine/           # motor: engine.ts (clase con start/stop), frames.ts (catálogo y GLB),
-│                         #   scene.ts, occluder.ts, mediapipe.ts, helpers.ts, constants.ts (CFG)
+│                         #   scene.ts (cámara en perspectiva), pose.ts (orientación), occluder.ts,
+│                         #   mediapipe.ts, helpers.ts, constants.ts (CFG)
 ├── scripts/              # make-cert.mjs (HTTPS), copy-test-page.mjs (HTML pelada), render-check.mjs (PNG de dev/render-check.html)
-├── dev/                  # render-check.html: capturas de control del motor (solo desarrollo, ADR-038)
+├── dev/                  # render-check.html (capturas de control, ADR-038) y face-check.html (cámara simulada con un video, ADR-040); solo desarrollo
 ├── public/models-dev/    # GLB de prueba (fuera del repo, ADR-026)
 └── vite.config.ts        # build en modo librería: un solo dist/widget.js (IIFE)
 ```
@@ -85,7 +93,8 @@ widget/
 
 - El widget carga el GLB con `GLTFLoader` (`widget/src/engine/glbGlasses.js`). Cada modelo tiene una "spec" con las correcciones para llevarlo a ADR-015: `unitToMm`, `bridge` (punto del puente en coordenadas del archivo) y `rotationY`. Son exactamente lo que después tiene que hacer el script de Blender.
 - **Modo diagnóstico (`?debug=1`):** muestra la resolución real de la cámara, el iris en px, el ancho y el alto de cara calibrados, la escala y el giro. Tiene además una **verificación con tarjeta**: con una tarjeta tamaño ISO (85,6 mm, mostrando el dorso) apoyada plana en la frente, "Congelar" detiene la imagen; dos clics en los bordes de la tarjeta comparan su escala con la del iris y dan la DP y el ancho de cara según cada regla.
-- **Inclinación de las patillas:** `CFG.pitchCorrectionDeg` (7°) corrige que la línea frente-mentón no sea la vertical real de la cabeza. Para afinarlo con la cámara: `https://localhost:3000/?pitch=10` (se combina con `&debug=1`).
+- **Orientación y cámara (ADR-040):** la orientación sale de la matriz de pose de MediaPipe, y la cámara es en perspectiva con 65° sobre el lado largo (`CFG.cameraFovDeg`, la misma que usa la DP). A la profundidad del landmark 168 la escala del iris es exacta; lo que queda detrás se achica.
+- **Inclinación de las patillas:** `CFG.pitchCorrectionDeg` (7°) baja las patillas, porque van a la oreja con otro ángulo que el plano de la cara. Con la matriz de pose sigue haciendo falta (ADR-040). Para afinarlo con la cámara: `https://localhost:3000/?pitch=10` (se combina con `&debug=1`).
 - Los tres marcos están en `FRAMES` (`glbGlasses.js`) y se eligen con los botones "Sol", "Acetato" y "Metal". Cada GLB se baja la primera vez que se elige y queda en memoria.
 - Al cargar, la consola muestra el tamaño resultante en mm (`[glasses] ... size mm (w x h x d)`): sirve para verificar la escala.
 - La escala en pantalla sale de una regla: el diámetro del iris (11,7 mm) calibra el ancho de cara y el alto de la parte superior de la cara de la persona, en mm (medianas de 30 frames, solo con la cara de frente). En cada frame se toma la mayor de las dos escalas en píxeles, para que no se achique al girar ni al cabecear (ADR-025). El origen del modelo (puente) toma del landmark 168 de MediaPipe (entrecejo, sobre el puente nasal) la profundidad y el lado. La altura sale de las lentes: el centro de las lentes de cada marco, medido al cargarlo, queda 2 mm por debajo de las pupilas de la persona (ADR-039; ajustable con `?fit=<mm>`, y `?debug=1` muestra cuánto quedan las pupilas bajo el entrecejo). Los ajustes finos están en `CFG` de `widget/src/engine/constants.js`, en mm (ADR-025).
@@ -114,7 +123,7 @@ widget/
 
 ## Build y publicación de `widget.js`
 
-- Vite empaqueta todo en **un solo `widget.js`** (modo librería, formato IIFE): pesa 695,61 KB (179,64 KB comprimido) con three 0.187, casi todo three.js (el renderer y sus shaders). Actualizar three (ADR-038) no lo achicó; la carga en la ficha se reduce con un cargador liviano (A3 de `10-plan-produccion.md`).
+- Vite empaqueta todo en **un solo `widget.js`** (modo librería, formato IIFE): pesa 697,52 KB (180,35 KB comprimido) con three 0.187 y B1, casi todo three.js (el renderer y sus shaders). Actualizar three (ADR-038) no lo achicó; la carga en la ficha se reduce con un cargador liviano (A3 de `10-plan-produccion.md`).
 - El script se ubica a sí mismo, inserta un botón **"Probátelos"** justo después de su `<script>` (o dentro de `data-target`) y abre el probador en un **modal** (ADR-029). Todo vive en un **Shadow DOM** (`<espejo-virtual>`).
 - Atributos del `<script>`: `data-key` (clave del tenant; todavía sin uso), `data-label` (texto del botón), `data-target` (selector donde montarlo), `data-models` (URL base de los GLB; por defecto, `models-dev/` al lado de `widget.js`), `data-color` (color de marca de la óptica, hex; ADR-031) y `data-frame` (id del marco de esa ficha: abre elegido y sin "Ver producto"; ADR-034). En desarrollo, `?color=f5c518` prueba otro acento.
 - UI (`widget/src/ui/`, ADR-035): `widget.ts` (estados y eventos), `styles.css` (escritorio y celular, `max-width: 640px`), `accent.ts` (variables del acento), `icons.ts` y `catalog.ts` (leyenda de IA y `product_url` por marco hasta que exista `/v1/catalog`). La referencia visual es `design/` (copia de Claude Design).

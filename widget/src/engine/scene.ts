@@ -4,13 +4,45 @@ import { CFG } from './constants';
 // Internal render width; the canvas is scaled with CSS to fit the modal
 const CANVAS_WIDTH = 960;
 
-/** Create an orthographic camera sized to the video dimensions. */
-export function createCamera(video: HTMLVideoElement): THREE.OrthographicCamera {
+/**
+ * Camera focal length in video pixels, from the assumed field of view across the
+ * image's long side (CFG.cameraFovDeg). Shared by the perspective camera and the
+ * PD's distance estimate.
+ */
+export function focalLengthPx(videoWidth: number, videoHeight: number): number {
+    return (Math.max(videoWidth, videoHeight) / 2) / Math.tan(CFG.cameraFovDeg * Math.PI / 360);
+}
+
+/**
+ * Perspective camera over the video, in video pixels (B1). The scene keeps
+ * MediaPipe's pixel coordinates (toV): the plane z = 0 fills the view exactly, one
+ * unit per video pixel, and the camera sits one focal length in front of it, so
+ * whatever lies behind that plane shrinks like it does through a real lens.
+ * The engine puts the nose-bridge landmark on that plane, so the iris scale
+ * (ADR-025) holds there and the temples get smaller towards the back.
+ */
+export function createCamera(video: HTMLVideoElement): THREE.PerspectiveCamera {
     const vw = video.videoWidth;
     const vh = video.videoHeight;
-    const cam = new THREE.OrthographicCamera(-vw / 2, vw / 2, vh / 2, -vh / 2, 0.1, 5000);
-    cam.position.set(-vw / 2, -vh / 2, 500);
+    const f = focalLengthPx(vw, vh);
+    const fovY = 2 * Math.atan((vh / 2) / f) * 180 / Math.PI;
+    const cam = new THREE.PerspectiveCamera(fovY, vw / vh, f * 0.05, f * 20);
+    cam.position.set(-vw / 2, -vh / 2, f);
+    cam.userData.focalPx = f;
     return cam;
+}
+
+/**
+ * Move a point given in landmark space (x, y as seen in the video; z relative to
+ * the plane z = 0) along its camera ray, so that it still lands on the same video
+ * pixel once drawn in perspective.
+ */
+export function toCameraRay(p: THREE.Vector3, camera: THREE.PerspectiveCamera): THREE.Vector3 {
+    const f: number = camera.userData.focalPx;
+    const k = (f - p.z) / f;
+    p.x = camera.position.x + (p.x - camera.position.x) * k;
+    p.y = camera.position.y + (p.y - camera.position.y) * k;
+    return p;
 }
 
 /** Create the video background sprite and its texture. */

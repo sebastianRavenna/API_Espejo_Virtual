@@ -9,11 +9,12 @@
  */
 import * as THREE from 'three';
 import { CFG, LM, IRIS, FACE_OVAL } from './constants';
-import { clamp, toV, eyeMid, qDelta, toPixels, median, quantile, type Points } from './helpers';
+import { clamp, toV, qDelta, toPixels, median, quantile, type Points } from './helpers';
 import { FRAMES, loadGlasses, type TempleFade, type LensReflect } from './frames';
 import { loadPanorama, panoramaEnvironment } from './env';
 import { createDynamicFaceMesh, createHeadOccluder } from './occluder';
-import { createCamera, createVideoBackground, createLights, createRenderer, createScreenEnvironment } from './scene';
+import { createCamera, createVideoBackground, createLights, createRenderer, createScreenEnvironment, focalLengthPx, toCameraRay } from './scene';
+import { landmarkPose, matrixPose, poseAxes } from './pose';
 import { getFaceLandmarker, type FaceLandmarker } from './mediapipe';
 
 export interface DebugInfo {
@@ -54,7 +55,7 @@ interface PdMeasurement {
 interface Session {
     video: HTMLVideoElement;
     renderer: THREE.WebGLRenderer;
-    camera: THREE.OrthographicCamera;
+    camera: THREE.PerspectiveCamera;
     scene: THREE.Scene;
     bg: THREE.Texture;
     faceObj: THREE.Mesh;
@@ -99,8 +100,8 @@ export class TryOnEngine {
         this.envIntensity = opts.envIntensity ?? CFG.envIntensity;
         this.lensReflect = opts.lensReflect ?? CFG.lensReflect;
         this.templeFade = opts.templeFade ?? CFG.templeFade;
-        // Pitch correction: the forehead–chin line leans back compared with the head's
-        // real vertical, so without this the temples rise towards the back of the head.
+        // Pitch correction: the face's plane leans back compared with the line of the
+        // temples, so without this they rise towards the back of the head.
         // Rotates around the model's X axis at the bridge; positive lowers the temples.
         const pitchDeg = opts.pitchDeg ?? CFG.pitchCorrectionDeg;
         this.pitchCorrection = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -pitchDeg * Math.PI / 180);
@@ -409,11 +410,7 @@ export class TryOnEngine {
 
             // ── Key landmarks ──
             const pxPerMm = this.measurePxPerMm(pts, video);
-            const lEye = eyeMid(pts, LM.leftEyeInner, LM.leftEyeOuter);
-            const rEye = eyeMid(pts, LM.rightEyeInner, LM.rightEyeOuter);
             const nose = toV(pts, LM.noseBridge);
-            const fHead = toV(pts, LM.forehead);
-            const chn = toV(pts, LM.chin);
 
             // ── Face width (for the occluder cone depth) ──
             const fW = Math.max(
@@ -421,28 +418,28 @@ export class TryOnEngine {
                 toV(pts, LM.leftCheek).distanceTo(toV(pts, LM.rightCheek))
             );
 
-            // ── Orientation (landmark-based) ──
-            const xAxis = rEye.clone().sub(lEye).normalize();
-            const yRaw = fHead.clone().sub(chn).normalize();
-            const zAxis = xAxis.clone().cross(yRaw).normalize();
-            if (zAxis.z < 0) zAxis.negate();
-            const yAxis = zAxis.clone().cross(xAxis).normalize();
+            // ── Orientation (B1) ──
+            // MediaPipe's pose matrix, fitted to all the landmarks; three landmarks
+            // only if a frame comes without it
+            const matrix = results.facialTransformationMatrixes?.[0];
+            const pose = matrix ? matrixPose(matrix.data) : landmarkPose(pts);
+            const { across: xAxis, down: yAxis, forward: zAxis } = poseAxes(pose);
+            const targetQuat = pose.clone().multiply(this.pitchCorrection);
 
-            const rotMat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
-            const targetQuat = new THREE.Quaternion().setFromRotationMatrix(rotMat);
-
-            // Z-flip (model faces +Z but scene uses -Z for "behind")
-            targetQuat.multiply(FLIP_Z);
-            targetQuat.multiply(this.pitchCorrection);
+            // ── Perspective (B1) ──
+            // The nose-bridge landmark's depth is the plane where one video pixel is
+            // one scene unit; points in front of or behind it move along their camera
+            // ray so they still land on their own pixel.
+            const refZ = nose.z;
+            const atRef = (p: THREE.Vector3) => { p.z -= refZ; return toCameraRay(p, s.camera); };
 
             // ── Position (ADR-039) ──
             // Depth and side from the nose bridge; height from the pupils, so the
             // lenses' centre sits just below them whatever the model's bridge height.
-            // yAxis points down the face (model −Y after the Z flip).
             const pupilDropMm = this.measurePupilDrop(pts, nose, yAxis, pxPerMm);
             const lensCenterYMm: number = glasses.userData.lensCenterYMm ?? 0;
             const bridgeDropMm = pupilDropMm + lensCenterYMm + this.pupilAboveLensCenterMm;
-            const tGPos = nose.clone()
+            const tGPos = atRef(nose.clone())
                 .addScaledVector(xAxis, CFG.bridgeSideMm * pxPerMm)
                 .addScaledVector(yAxis, bridgeDropMm * pxPerMm)
                 .addScaledVector(zAxis, CFG.bridgeGapMm * pxPerMm);
@@ -484,7 +481,7 @@ export class TryOnEngine {
             let cx = 0, cy = 0, cz = 0;
             const fwdOff = 8;
             for (let fi = 0; fi < FACE_OVAL.length; fi++) {
-                const fv = toV(pts, FACE_OVAL[fi]).addScaledVector(zAxis, fwdOff);
+                const fv = atRef(toV(pts, FACE_OVAL[fi])).addScaledVector(zAxis, fwdOff);
                 posAttr.setXYZ(fi + 1, fv.x, fv.y, fv.z);
                 cx += fv.x; cy += fv.y; cz += fv.z;
             }
@@ -509,8 +506,6 @@ export class TryOnEngine {
     }
 }
 
-const FLIP_Z = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI);
-
 function pushSample(samples: number[], value: number): void {
     samples.push(value);
     if (samples.length > CFG.rulerWindow) samples.shift();
@@ -532,16 +527,10 @@ function eyeLineTilt(pts: Points): number {
     return Math.abs(toV(pts, LM.rightEyeOuter).sub(toV(pts, LM.leftEyeOuter)).normalize().z);
 }
 
-/** Camera focal length in pixels, from the assumed field of view of the long side. */
-function focalLengthPx(video: HTMLVideoElement): number {
-    const longSidePx = Math.max(video.videoWidth, video.videoHeight);
-    return (longSidePx / 2) / Math.tan(CFG.pd.cameraFovDeg * Math.PI / 360);
-}
-
 /** Far PD from a PD measured while converging on the camera. */
 function farPdFromNear(nearPdMm: number, pxPerMm: number, video: HTMLVideoElement): { farMm: number; distanceMm: number } {
     const r = CFG.pd.pupilToRotationMm;
-    const distanceMm = focalLengthPx(video) / pxPerMm + r;  // camera to the eyes' rotation centres
+    const distanceMm = focalLengthPx(video.videoWidth, video.videoHeight) / pxPerMm + r;  // camera to the eyes' rotation centres
     // Solve near = far − 2·r·(far/2)/√(D² + (far/2)²) for far; a few fixed-point steps converge
     let far = nearPdMm;
     for (let i = 0; i < 4; i++) {
