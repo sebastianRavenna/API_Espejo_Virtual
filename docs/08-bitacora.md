@@ -4,6 +4,21 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-12-15 — Sesión 8 (continuación): prueba con cámara y altura por lentes (ADR-039)
+
+**Qué se hizo**
+- Sebastian unió la rama de three 0.187 a `main` (PR #1) y la probó con cámara en el celular: se ve bien. El "Sol", el "IA · Sol" y el "Acetato" quedaban bajos, y el "IA · Acetato" era el mejor ubicado.
+- **Causa:** el motor apoyaba el puente de todos los marcos en el landmark 168, pero el centro de las lentes cae entre 2 y 15 mm por debajo del puente según el modelo (medido en los seis). Coincide con lo que vio Sebastian.
+- Claude propuso dos arreglos: ubicar por las lentes (medio día, modifica ADR-025) o un ajuste a mano por marco (una hora, no escala). Sebastian eligió el primero → **ADR-039**.
+- **Cambio:** `frames.ts` mide al cargar el centro vertical de las lentes de cada marco (`userData.lensCenterYMm`). `engine.ts` mide las pupilas de la persona respecto del 168 (mediana de cuadros de frente) y baja el puente para que el centro de las lentes quede 2 mm bajo las pupilas (`CFG.pupilAboveLensCenterMm`, `?fit=`). `?debug=1` muestra "pupilas bajo el entrecejo". `render-check` usa la misma regla.
+- **Verificación:** en las capturas, los seis marcos quedan con las pupilas apenas arriba del centro de las lentes (`models-dev/captures-adr039/`). Con cámara simulada cargan los seis, sin errores. `typecheck` y `build` limpios: 696,95 KB (180,07 KB comprimido).
+
+**Pendiente**
+- Prueba con cámara real de Sebastian, sobre todo en "Sol", "IA · Sol", "Acetato" y "Metal" (este último ahora baja unos 6 mm). Si todos quedan apenas altos o bajos, se prueba `?fit=1` o `?fit=3`; con `?debug=1`, anotar "pupilas bajo el entrecejo" en PC y en el celular.
+- Commiteado en la rama `engine/p17-three-update` (ya unida a `main` por el PR #1) y subido; falta un PR nuevo desde esa rama para unirlo a `main` antes de B1.
+
+---
+
 ## 2026-12-14 — Sesión 8: three.js 0.113 → 0.187 (P-17, etapa 1 del plan)
 
 **Qué se hizo**

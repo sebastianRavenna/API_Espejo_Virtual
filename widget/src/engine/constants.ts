@@ -56,7 +56,12 @@ export const CFG = {
     frontalMaxEyeZ: 0.25,   // calibrate only when the eye line is this close to the image plane
     rulerWindow: 30,        // frames in the face-size-in-mm medians
     bridgeGapMm: 2,         // bridge back face in front of the nose-bridge landmark
-    bridgeDropMm: -1,       // bridge below the nose-bridge landmark (+ = down); 2 sat low on a real face
+    // Height (ADR-039): the frame goes where its lenses' centre sits this far below
+    // the pupils, as an optician fits it, instead of resting every bridge on the same
+    // landmark (each model has its bridge at a different height on the front).
+    // Override: ?fit=<mm>
+    pupilAboveLensCenterMm: 2,
+    pupilDropMm: 6,         // pupils below the nose-bridge landmark, until the iris measures it
     bridgeSideMm: 0,        // horizontal fine-tuning
     glassesScale: 1.0,      // 1 = true size; only for experiments
     pitchCorrectionDeg: 7,  // lowers the temples; the face's forehead–chin line leans back (override: ?pitch=). 0 rose, 15 dropped, 7 confirmed on camera

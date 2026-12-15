@@ -19,7 +19,8 @@ const W = 1280;
 const H = 720;
 const TILE_W = 640;
 const TILE_H = 320;
-const BRIDGE_PX = { x: W / 2, y: 330 };   // where the bridge sits on the drawn face
+const BRIDGE_PX = { x: W / 2, y: 330 };   // the drawn face's nose-bridge landmark
+const PUPIL_DROP_MM = 4;                    // the drawn pupils sit this far below it
 
 const params = new URLSearchParams(location.search);
 const pxPerMm = Number(params.get('scale') ?? 3);
@@ -84,7 +85,9 @@ async function run(): Promise<void> {
             // (after its Z flip), then the pitch correction; the turn is around Y
             const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), POSES[col].yaw * Math.PI / 180);
             glasses.quaternion.copy(yaw).multiply(pitch);
-            glasses.position.set(-BRIDGE_PX.x, -BRIDGE_PX.y, CFG.bridgeGapMm * pxPerMm);
+            // Same height rule as the engine (ADR-039): lenses' centre just below the pupils
+            const dropMm = PUPIL_DROP_MM + glasses.userData.lensCenterYMm + CFG.pupilAboveLensCenterMm;
+            glasses.position.set(-BRIDGE_PX.x, -(BRIDGE_PX.y + dropMm * pxPerMm), CFG.bridgeGapMm * pxPerMm);
             glasses.scale.setScalar(pxPerMm);
             glasses.updateMatrixWorld(true);
             renderer.render(scene, camera);
@@ -133,7 +136,7 @@ function drawFace(): HTMLCanvasElement {
 
     for (const side of [-1, 1]) {
         const ex = cx + side * 31 * mm;
-        const ey = cy + 4 * mm;
+        const ey = cy + PUPIL_DROP_MM * mm;
         g.fillStyle = '#f4f1ec';
         g.beginPath();
         g.ellipse(ex, ey, 14 * mm, 6.5 * mm, 0, 0, Math.PI * 2);

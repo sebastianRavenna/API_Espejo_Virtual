@@ -114,10 +114,44 @@ export function loadGlasses(spec: FrameSpec, modelsBaseUrl: string, look: FrameL
             });
 
             const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
-            console.info(`[glasses] ${url} size mm (w x h x d):`, size.x.toFixed(1), size.y.toFixed(1), size.z.toFixed(1));
+            g.userData.lensCenterYMm = measureLensCenterY(g);
+            console.info(`[glasses] ${url} size mm (w x h x d):`, size.x.toFixed(1), size.y.toFixed(1), size.z.toFixed(1),
+                `lens centre ${g.userData.lensCenterYMm.toFixed(1)} mm from the bridge`);
             resolve(g);
         }, undefined, reject);
     });
+}
+
+/**
+ * Height of the lenses' vertical centre in the ADR-015 frame (mm, negative =
+ * below the bridge). Each model has its bridge at a different height on the
+ * front (a top bar, a low saddle), so the engine places the frame by its lenses,
+ * not by its bridge (ADR-039). Measured on the frame's own geometry, so it works
+ * for lenses fused with the frame too: the band between 20 % and 70 % of the half
+ * width holds the rims above and below each lens, and leaves out the nose pads,
+ * the hinges and the temples (only the front 30 mm count).
+ */
+function measureLensCenterY(g: THREE.Object3D): number {
+    const p = new THREE.Vector3();
+    const eachPoint = (visit: (p: THREE.Vector3) => void): void => g.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const pos = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) visit(p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+    });
+    let halfWidth = 0, front = -Infinity;
+    eachPoint((v) => {
+        halfWidth = Math.max(halfWidth, Math.abs(v.x));
+        front = Math.max(front, v.z);
+    });
+    let top = -Infinity, bottom = Infinity;
+    eachPoint((v) => {
+        const x = Math.abs(v.x);
+        if (x < 0.2 * halfWidth || x > 0.7 * halfWidth || v.z < front - 30) return;
+        top = Math.max(top, v.y);
+        bottom = Math.min(bottom, v.y);
+    });
+    return Number.isFinite(top) ? (top + bottom) / 2 : 0;
 }
 
 /**

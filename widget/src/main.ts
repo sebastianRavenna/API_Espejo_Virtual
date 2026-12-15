@@ -41,12 +41,14 @@ function mount(script: HTMLScriptElement | null): void {
     else document.body.appendChild(host);
 
     // Live tuning from the page URL: ?pitch=<degrees>, ?fade=<start>,<end> (mm), ?light=<n> (surroundings on the frame),
-    // ?reflect=<sun>,<reading> (lens reflection by frame kind), ?color=<hex> (accent), ?debug=1
+    // ?reflect=<sun>,<reading> (lens reflection by frame kind), ?fit=<mm> (pupils above the lens centre),
+    // ?color=<hex> (accent), ?debug=1
     const params = new URLSearchParams(location.search);
     const pitch = parseFloat(params.get('pitch') ?? '');
     const [fadeStart, fadeEnd] = (params.get('fade') ?? '').split(',').map(parseFloat);
     const light = parseFloat(params.get('light') ?? '');
     const [reflectSun, reflectReading] = (params.get('reflect') ?? '').split(',').map(parseFloat);
+    const fit = parseFloat(params.get('fit') ?? '');
     new EspejoWidget(host, {
         modelsBaseUrl: modelsBaseUrl(script),
         label: script?.dataset.label || 'Probátelos',
@@ -56,7 +58,8 @@ function mount(script: HTMLScriptElement | null): void {
         pitchDeg: Number.isFinite(pitch) ? pitch : undefined,
         templeFade: Number.isFinite(fadeStart) && Number.isFinite(fadeEnd) ? { startMm: fadeStart, endMm: fadeEnd } : undefined,
         envIntensity: Number.isFinite(light) ? light : undefined,
-        lensReflect: Number.isFinite(reflectSun) && Number.isFinite(reflectReading) ? { sun: reflectSun, reading: reflectReading } : undefined
+        lensReflect: Number.isFinite(reflectSun) && Number.isFinite(reflectReading) ? { sun: reflectSun, reading: reflectReading } : undefined,
+        fitMm: Number.isFinite(fit) ? fit : undefined
     });
 }
 
