@@ -10,8 +10,14 @@ const BUNDLE_URL = `https://unpkg.com/@mediapipe/tasks-vision@${VERSION}/vision_
 const WASM_URL = `https://unpkg.com/@mediapipe/tasks-vision@${VERSION}/wasm`;
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-assets/face_landmarker.task';
 
+export interface FaceLandmarkerResult {
+    faceLandmarks?: NormalizedLandmark[][];
+    /** Per face, the pose of MediaPipe's canonical face model: a 4×4 column-major matrix (B1). */
+    facialTransformationMatrixes?: { rows: number; columns: number; data: ArrayLike<number> }[];
+}
+
 export interface FaceLandmarker {
-    detectForVideo(video: HTMLVideoElement, timestampMs: number): { faceLandmarks?: NormalizedLandmark[][] };
+    detectForVideo(video: HTMLVideoElement, timestampMs: number): FaceLandmarkerResult;
 }
 
 let landmarker: Promise<FaceLandmarker> | null = null;
@@ -27,7 +33,7 @@ export function getFaceLandmarker(): Promise<FaceLandmarker> {
                 runningMode: 'VIDEO',
                 numFaces: 1,
                 outputFaceBlendshapes: false,
-                outputFacialTransformationMatrixes: false
+                outputFacialTransformationMatrixes: true   // head pose for the glasses (B1)
             }) as Promise<FaceLandmarker>;
         })();
         landmarker.catch(() => { landmarker = null; });   // allow a retry after a network error

@@ -4,6 +4,41 @@ Registro cronológico por sesión. La entrada más nueva va arriba.
 
 ---
 
+## 2026-12-15 — Sesión 9: pose y perspectiva (B1, ADR-040)
+
+**Qué se hizo**
+- Sesión abierta desde la Sesión 8 para B1, el paso que sigue en la etapa 1. Worktree `claude/b1-pose-perspective-bffc53`, desde `main` en `6e183b3` (con three 0.187 y ADR-039). Sebastian aprobó el plan (3 a 5 días, sin gastos) y eligió probarlo con sus fotos de frente y un video girando la cabeza; quedan en la máquina, fuera del repo.
+- **Cámara simulada con una cara real:** `widget/dev/face-check.html`. Pasa un video local por el widget real y además analiza cuadro por cuadro y arma hojas de cuadros fijos con el motor (`window.__faceRender`). El video del celular era HEVC rotado y se pasó a H.264 con ffmpeg; las fotos, a videos de 3 s.
+- **Mediciones antes de cambiar el motor:**
+  - La matriz de MediaPipe viene por columnas, con la traslación en cm.
+  - Su inclinación coincide con la línea frente–mentón (−0,2 a −0,8°), así que los 7° no salían de un error del método: se mantienen.
+  - En el giro, los landmarks lo exageraban un 15–25 %.
+  - El temblor baja poco (~15 % en el giro).
+  - Medir las pupilas en 2D se sesga con el cabeceo, así que se siguen midiendo en 3D.
+- **Cambio (ADR-040):** `pose.ts` arma la orientación con la matriz (conjugada por el espejado) y con los tres landmarks de respaldo. `scene.ts` pasa a cámara en perspectiva con la focal de la DP (`CFG.cameraFovDeg`, 65°), con el plano del landmark 168 a un píxel por unidad. El motor corre el puente y el óvalo del oclusor por su rayo de cámara. La escala, la DP, la altura (ADR-039) y el desvanecido no cambian.
+- **Verificación:**
+  - `render-check` antes y después (`models-dev/captures-b1/`): de frente casi igual; girado, la lente lejana se achica y la patilla cercana se acorta hacia atrás.
+  - Con el video de Sebastian, el motor anterior (copia temporal, ya borrada) y el nuevo dan la misma escala cuadro por cuadro, y girado el anteojo acompaña mejor la cara.
+  - `typecheck` y `build` limpios: 697,52 KB (180,35 KB comprimido).
+  - Dos tropiezos del arnés, no del motor: un salto en el video hace perder la cara a MediaPipe (ahora se recorren todos los cuadros), y `render-check` a veces sale con recuadros repetidos (hay que correrlo dos veces).
+- **Efecto nuevo:** en una selfie cercana, el arranque de la patilla, con su punteado de desvanecido, se ve por dentro del borde exterior de las lentes transparentes. Es geométricamente correcto, pero puede molestar; lo resuelve B2 o adelantar el desvanecido.
+
+**Pendiente**
+- Prueba con cámara real de Sebastian (lista abajo).
+- Commiteado en la rama `claude/b1-pose-perspective-bffc53` con el OK de Sebastian; sin subir ni unir a `main`.
+
+**Qué mirar en la prueba con cámara (`npm run dev`, PC y celular, mejor con `?debug=1`)**
+1. **De frente, quieto:** el anteojo del mismo tamaño y a la misma altura que antes en los seis marcos (la escala y la altura no cambiaron).
+2. **Girar la cabeza despacio hacia cada lado, hasta ~45°:** el frente acompaña el giro sin "deslizarse" sobre la cara; la lente del lado lejano se ve más chica; la patilla cercana se achica hacia la oreja.
+3. **Patillas, de costado:** que no suban ni bajen respecto de la oreja. Si suben, probar `?pitch=9`; si bajan, `?pitch=5` (hoy 7).
+4. **Cabecear (mirar arriba y abajo):** el anteojo sigue a la cara sin quedarse atrás.
+5. **De frente y cerca de la cámara, con un marco transparente** ("Acetato", "IA · Acetato"): ¿molesta el punteado de la patilla visto a través del borde de la lente? Si molesta, se adelanta el desvanecido (`?fade=30,60` para probar) hasta B2.
+6. **Temblor con la cabeza quieta:** igual o menor que antes.
+7. **DP con `?debug=1`:** debería dar lo mismo que antes en el mismo dispositivo.
+8. **Celular:** fluidez igual que antes.
+
+---
+
 ## 2026-12-15 — Sesión 8 (continuación): prueba con cámara y altura por lentes (ADR-039)
 
 **Qué se hizo**

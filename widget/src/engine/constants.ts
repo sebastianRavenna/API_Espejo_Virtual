@@ -64,7 +64,11 @@ export const CFG = {
     pupilDropMm: 6,         // pupils below the nose-bridge landmark, until the iris measures it
     bridgeSideMm: 0,        // horizontal fine-tuning
     glassesScale: 1.0,      // 1 = true size; only for experiments
-    pitchCorrectionDeg: 7,  // lowers the temples; the face's forehead–chin line leans back (override: ?pitch=). 0 rose, 15 dropped, 7 confirmed on camera
+    // Lowers the temples (override: ?pitch=). The face's plane leans back compared with
+    // the line the temples follow to the ears: 0 rose, 15 dropped, 7 confirmed on camera.
+    // MediaPipe's pose matrix (B1) leans the same as the forehead–chin line it replaced
+    // (within 1° on Sebastian's photos and video), so the correction stays
+    pitchCorrectionDeg: 7,
     // Invisible head ellipsoid (mm, bridge frame). radiusX stays under the
     // temples' half spacing (~62–78 mm) so the near temple is never hidden.
     headOccluder: { radiusX: 64, radiusY: 110, radiusZ: 92, centerY: 20, centerZ: -100 } as HeadOccluderConfig,
@@ -95,7 +99,10 @@ export const CFG = {
         maxEyeTilt: 0.12,   // stricter than the scale calibration: PD needs a frontal face
         maxSpreadMm: 2,     // max spread (25th–75th percentile) of the frames to accept a result
         // Convergence correction (near → far PD)
-        pupilToRotationMm: 10,  // pupil to the eye's centre of rotation
-        cameraFovDeg: 65        // assumed field of view across the image's long side (webcams ~60–78°)
-    }
+        pupilToRotationMm: 10   // pupil to the eye's centre of rotation
+    },
+    // Assumed camera field of view across the image's long side (webcams ~60–78°).
+    // Gives the focal length of the perspective camera (B1) and the camera distance
+    // of the PD's convergence correction (ADR-027)
+    cameraFovDeg: 65
 };

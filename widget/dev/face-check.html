@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espejo Virtual · face check</title>
+  <style>
+    body { margin: 0; font: 14px system-ui, sans-serif; background: #f6f1ea; color: #222; }
+    main { max-width: 900px; margin: 16px auto; padding: 0 16px; }
+    pre { background: #111; color: #ddd; padding: 8px; max-height: 420px; overflow: auto; font-size: 12px; }
+    video { max-width: 160px; vertical-align: top; }
+  </style>
+</head>
+<body>
+  <!-- Dev only (not part of widget.js). A local video file stands in for the camera:
+       the real widget runs on it (getUserMedia is replaced by the file's stream), and
+       "Analizar" steps through every frame and compares the head pose methods (B1).
+       The file stays in the browser; nothing is uploaded or saved. -->
+  <main>
+    <h1>Face check</h1>
+    <p>
+      <input id="file" type="file" accept="video/*">
+      <button id="analyze" disabled>Analizar</button>
+      <video id="clip" muted loop playsinline></video>
+    </p>
+    <script type="module" src="./face-check.ts"></script>
+    <script type="module" src="/src/main.ts" data-espejo-virtual data-key="dev" data-frame="hy-acetate"></script>
+    <pre id="out">Elegí un video.</pre>
+  </main>
+</body>
+</html>
